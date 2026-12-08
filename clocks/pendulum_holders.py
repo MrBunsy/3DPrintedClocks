@@ -416,7 +416,7 @@ Finally, in the collet there is a hole for a nut on the inside of the square hol
         fillet_r = self.arm_width * 0.25
 
         # arm from collet to arm_end_point
-        collet = get_stroke_line([(0, 0), self.arm_end_point], wide=self.arm_width, thick=half_thick, style=StrokeStyle.SQUARE).translate((0, 0, half_thick))
+        collet = get_stroke_line([(0, 0), self.arm_end_point], wide=self.arm_width, thick=half_thick, style=StrokeStyle.BUTT).translate((0, 0, half_thick))
 
         # collet
         collet = collet.union(cq.Workplane("XY").circle(self.collet_radius).extrude(thick))
@@ -731,7 +731,7 @@ class KnifeEdgePendulumBits(PendulumHolderWithCrutch):
 
         extension_bottom_y = -(self.slot_distance + self.slot_length/2 + rod_holder_length)
 
-        extension = get_stroke_line([(0,-self.ring_diameter/2), (0, extension_bottom_y)], wide=extension_width, thick=self.depth, style=StrokeStyle.SQUARE)
+        extension = get_stroke_line([(0,-self.ring_diameter/2), (0, extension_bottom_y)], wide=extension_width, thick=self.depth, style=StrokeStyle.BUTT)
         extension = extension.union(cq.Workplane("XY").moveTo(0, extension_bottom_y).circle(extension_width/2).extrude(self.depth))
 
         #want cone-line shape to make it easier to slot over rod. lazily using chamfer to do the heaving lifting, but that means we need to cut out from a block, then chamfer that, then use that

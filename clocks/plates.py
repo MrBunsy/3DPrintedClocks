@@ -38,7 +38,7 @@ from math import sin, cos, pi, floor
 import numpy as np
 import os
 import datetime
-from .cuckoo_bits import roman_numerals
+from .cuckoo_bits import roman_numerals_cuckoo
 from .cq_svg import exportSVG
 
 # if 'show_object' not in globals():
@@ -2172,7 +2172,7 @@ class SimpleWallClockPlates(BasePlates):
                 screwhole_back_thick = back_thick
                 for pillarPos in pillarPositions:
                     standoff = standoff.union(self.get_pillar(top=top, flat=True).extrude(self.back_plate_from_wall).translate(pillarPos))
-                standoff = standoff.union(get_stroke_line(pillarPositions, wide=pillarR, thick=back_thick, style=StrokeStyle.SQUARE))
+                standoff = standoff.union(get_stroke_line(pillarPositions, wide=pillarR, thick=back_thick, style=StrokeStyle.BUTT))
 
 
             else:
@@ -2534,7 +2534,7 @@ class SimpleWallClockPlates(BasePlates):
         if self.narrow_bottom_pillar and self.bottom_pillars == 2:
             #rectangle between the two and round off teh ends
             # plate = plate.union(cq.Workplane("XY").rect(abs(self.bottomPillarPositions[0][0] - self.bottomPillarPositions[1][0])), self.bottom_pillar_height)
-            plate = plate.union(get_stroke_line(self.bottom_pillar_positions, wide=self.bottom_pillar_height, thick = thick, style=StrokeStyle.SQUARE))
+            plate = plate.union(get_stroke_line(self.bottom_pillar_positions, wide=self.bottom_pillar_height, thick = thick, style=StrokeStyle.BUTT))
             for bottomPillarPos in self.bottom_pillar_positions:
                 plate = plate.union(get_stroke_line([(bottomPillarPos[0], bottomPillarPos[1] + self.bottom_pillar_height/2-self.bottom_pillar_width/2), (bottomPillarPos[0], bottomPillarPos[1] - self.bottom_pillar_height/2+self.bottom_pillar_width/2)], thick = thick, wide=self.bottom_pillar_width))
         else:
@@ -3164,10 +3164,16 @@ class SimpleWallClockPlates(BasePlates):
                 if needs_plain_hole:
                     outer_d = plain_hole_d
 
-                if outer_d > self.plate_width - self.bearing_wall_thick*2 and ((make_plate_bigger and not needs_plain_hole) or force_plate_bigger):
+                total_bearing_wall_thick = self.bearing_wall_thick
+                # ditched this idea, instead just beef up extra things in the plate design itself
+                # if i == 0:
+                #     #this is the cord barrel or spring arbor, and might need some extra strength
+                #     total_bearing_wall_thick += self.bearing_wall_extra_thick
+
+                if outer_d > self.plate_width - total_bearing_wall_thick*2 and ((make_plate_bigger and not needs_plain_hole) or force_plate_bigger):
                     #this is a chunkier bearing, make the plate bigger
                     try:
-                        plate = plate.union(cq.Workplane("XY").moveTo(pos[0], pos[1]).circle(outer_d / 2 + self.bearing_wall_thick).extrude(self.get_plate_thick(back=back)))
+                        plate = plate.union(cq.Workplane("XY").moveTo(pos[0], pos[1]).circle(outer_d / 2 + total_bearing_wall_thick).extrude(self.get_plate_thick(back=back)))
                     except:
                         print("wasn't able to make plate bigger for bearing")
 
@@ -4358,7 +4364,7 @@ class MantelClockPlates(SimpleWallClockPlates):
             #little arm that sticks off the top to hold the moon holder
             moon_holder_wide = self.get_moon_holder_info()["wide"]
             moon_holder_arm = get_stroke_line([self.bearing_positions[-1][:2], [0, self.hands_position[1] + self.dial.outside_d/2]],
-                                                wide=moon_holder_wide, thick=plate_thick, style=StrokeStyle.SQUARE)
+                                                wide=moon_holder_wide, thick=plate_thick, style=StrokeStyle.BUTT)
             moon_holder_arm = moon_holder_arm.intersect(cq.Workplane("XY").moveTo(self.hands_position[0], self.hands_position[1]).circle(self.dial.outside_d/2).extrude(plate_thick))
             moon_holder_arm = moon_holder_arm.edges("|Z").fillet(self.moon_holder.fillet_r)
             plate = plate.union(moon_holder_arm)
@@ -4795,6 +4801,7 @@ class RoundClockPlates(SimpleWallClockPlates):
             anchor_holder_arc_angle = self.plate_width*2/self.radius
         self.escapement_holder_fixing_points = [np_to_set(np.add(self.hands_position, polar(math.pi / 2 + i * anchor_holder_arc_angle / 2, anchor_distance))) for i in [-1, 1]]
 
+        self.power_arbor_extra_radius = 0
 
         # centre = self.bearing_positions[self.going_train.powered_wheels][:2]
         # self.radius = 1
@@ -5378,19 +5385,16 @@ class RoundClockPlates(SimpleWallClockPlates):
             #want some extra arms on the top left
             top_left_pillar = self.top_pillar_positions[0] if self.top_pillar_positions[0][0] < self.top_pillar_positions[1][0] else self.top_pillar_positions[1]
             plate = plate.union(get_stroke_line([centre, top_left_pillar], small_arm_wide, plate_thick))
-
-
+        try:
+            # done in punch_bearing holes, but if power_arbor_extra_radius is > 0 then we want to go beyond the default
+            outer_d = self.going_train.powered_wheel.key_bearing.outer_d
+            plate = plate.union(cq.Workplane("XY").moveTo(self.bearing_positions[0][0], self.bearing_positions[0][1]).circle(outer_d / 2 + self.bearing_wall_thick + self.power_arbor_extra_radius).extrude(plate_thick))
+        except:
+            '''
+            not a key-wound clock
+            '''
 
         if just_basic_shape:
-
-            try:
-                #done in punch_bearing holes, but repeated here for the detailing
-                outer_d = self.going_train.powered_wheel.key_bearing.outer_d
-                plate = plate.union(cq.Workplane("XY").moveTo(self.bearing_positions[0][0], self.bearing_positions[0][1]).circle(outer_d / 2 + self.bearing_wall_thick).extrude(plate_thick))
-            except:
-                '''
-                not a key-wound clock
-                '''
 
             #add these arms here so they're included in the detailing
             plate = self.add_motion_works_arm(plate, plate_thick, cut_holes=False)
@@ -5644,7 +5648,7 @@ class RoundClockPlates(SimpleWallClockPlates):
             #line to the bearing
             bearing_holder_wide = self.arbors_for_plate[-1].get_bearing(front=True).outer_d + 4
             holder = holder.union(get_stroke_line([self.bearing_positions[-1][:2], (0, self.radius + self.hands_position[1])], wide = bearing_holder_wide,
-                                                  thick=holder_thick, style=StrokeStyle.SQUARE))
+                                                  thick=holder_thick, style=StrokeStyle.BUTT))
             holder = holder.union(cq.Workplane("XY").moveTo(self.bearing_positions[-1][0], self.bearing_positions[-1][1]).circle(bearing_holder_wide/2).extrude(holder_thick))
 
         holder = holder.cut(self.get_bearing_punch(holder_thick, bearing=get_bearing_info(self.arbors_for_plate[-1].arbor.arbor_d)).translate((self.bearing_positions[-1][0], self.bearing_positions[-1][1])))
@@ -5691,7 +5695,9 @@ class RoundClockPlates(SimpleWallClockPlates):
 
         try:
             #line to wall fixing
-            standoff = standoff.union(get_stroke_line([centre, wall_fixing_pos], wide=self.pillar_r*2, thick = plate_thick))
+            holdy_bit_wide = self.plate_width * 1.2 # same as top standoff
+            standoff = standoff.union(get_stroke_line([centre, wall_fixing_pos], wide=holdy_bit_wide, thick = plate_thick, style=StrokeStyle.BUTT))
+            standoff = standoff.union(cq.Workplane("XY").moveTo(wall_fixing_pos[0], wall_fixing_pos[1]).circle(holdy_bit_wide / 2).extrude(plate_thick))
         except:
             print("Wouldn't add line from bottom standoff to wall fixing position")
 
@@ -5770,7 +5776,7 @@ class RoundClockPlates(SimpleWallClockPlates):
     #         if self.wall_mounted:
     #             #TODO case where anchor is below pillars!
     #             # standoff = standoff.union(get_stroke_line(anchor_holder_fixing_points, width, plate_thick))
-    #             # standoff = standoff.union(get_stroke_line([self.bearing_positions[-1][:2], (0, anchor_holder_fixing_points[0][1])], width*1.5, plate_thick, style=StrokeStyle.SQUARE))
+    #             # standoff = standoff.union(get_stroke_line([self.bearing_positions[-1][:2], (0, anchor_holder_fixing_points[0][1])], width*1.5, plate_thick, style=StrokeStyle.BUTT))
     #             # wall_fixing_pos = (0, anchor_holder_fixing_points[0][1] + s/2)
     #
     #             screwhole_y = get_distance_between_two_points(wall_fixing_pos, self.hands_position)
@@ -5791,10 +5797,10 @@ class RoundClockPlates(SimpleWallClockPlates):
     #                 if use_extendy_arm:
     #                     holdy_bit_wide = self.plate_width
     #                     base = (self.hands_position[0], self.hands_position[1] + self.radius)
-    #                     cock = cock.union(get_stroke_line([base, self.bearing_positions[-1][:2]], wide=holdy_bit_wide, thick=plate_thick, style=StrokeStyle.SQUARE))
+    #                     cock = cock.union(get_stroke_line([base, self.bearing_positions[-1][:2]], wide=holdy_bit_wide, thick=plate_thick, style=StrokeStyle.BUTT))
     #
     #
-    #                 cock = cock.union(get_stroke_line([self.bearing_positions[-1][:2], top_pos], wide=holdy_bit_wide, thick=plate_thick, style=StrokeStyle.SQUARE))
+    #                 cock = cock.union(get_stroke_line([self.bearing_positions[-1][:2], top_pos], wide=holdy_bit_wide, thick=plate_thick, style=StrokeStyle.BUTT))
     #                 cock = cock.union(cq.Workplane("XY").moveTo(top_pos[0],top_pos[1]).circle(holdy_bit_wide/2).extrude(plate_thick))
     #
     #             else:
@@ -5882,12 +5888,12 @@ class RoundClockPlates(SimpleWallClockPlates):
             if self.wall_mounted:
                 # TODO case where anchor is below pillars!
                 # standoff = standoff.union(get_stroke_line(anchor_holder_fixing_points, width, plate_thick))
-                # standoff = standoff.union(get_stroke_line([self.bearing_positions[-1][:2], (0, anchor_holder_fixing_points[0][1])], width*1.5, plate_thick, style=StrokeStyle.SQUARE))
+                # standoff = standoff.union(get_stroke_line([self.bearing_positions[-1][:2], (0, anchor_holder_fixing_points[0][1])], width*1.5, plate_thick, style=StrokeStyle.BUTT))
                 # wall_fixing_pos = (0, anchor_holder_fixing_points[0][1] + s/2)
                 if get_distance_between_two_points(wall_fixing_pos, self.hands_position) > self.radius + 5:
                     # the screwhole sticks out the top of the clock, just jut out a little bit
                     holdy_bit_wide = self.plate_width * 1.2
-                    cock = cock.union(get_stroke_line([self.bearing_positions[-1][:2], wall_fixing_pos], wide=holdy_bit_wide, thick=plate_thick, style=StrokeStyle.SQUARE))
+                    cock = cock.union(get_stroke_line([self.bearing_positions[-1][:2], wall_fixing_pos], wide=holdy_bit_wide, thick=plate_thick, style=StrokeStyle.BUTT))
                     cock = cock.union(cq.Workplane("XY").moveTo(wall_fixing_pos[0], wall_fixing_pos[1]).circle(holdy_bit_wide / 2).extrude(plate_thick))
 
                 else:
@@ -6077,6 +6083,7 @@ class ThinnerRoundClockPlates(RoundClockPlates):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.bearing_wall_thick=2
+        self.power_arbor_extra_radius = 2
 
     def get_plate_width(self):
         return get_bearing_info(3).outer_d + 4# self.bearing_wall_thick not set yet, this can be called from constructor

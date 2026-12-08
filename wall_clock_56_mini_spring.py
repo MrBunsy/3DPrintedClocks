@@ -29,6 +29,10 @@ from clocks import deg_to_rad
 I really like the little HAC wall clocks with the window underneath to see the pendulum
 
 So, can I build a really small spring driven wall clock, intended to be enclosed with a pendulum window?
+
+evolved into just experimenting to see how small I can make a wall clock.
+ 
+Will have slightly less (about 80%) of the power of one with a smiths mainspring will this be enough?
 '''
 outputSTL = False
 
@@ -44,11 +48,12 @@ gear_style=GearStyle.ROUNDED_ARMS5
 
 
 barrel_gear_thick = 5
-escapement = AnchorEscapement.get_with_optimal_pallets(teeth=30, drop_deg=2, wheel_thick=2.5)
+escapement = AnchorEscapement.get_with_optimal_pallets(teeth=30, drop_deg=2, wheel_thick=2.5, anchor_thick=8)
 # proven small(ish) spring barrel from mantel clocks
 # can I reduce its size further by using a smaller spring and tweaking the ratio?
+spring=MAINSPRING_144040
 power = SpringBarrel(pawl_angle=-math.pi * 3/4, click_angle=-math.pi * 1/4, base_thick=barrel_gear_thick,
-                         style=gear_style, wall_thick=8, ratchet_thick=8, spring=MAINSPRING_144040,
+                         style=gear_style, wall_thick=8, ratchet_thick=8, spring=spring,
                      key_bearing=BEARING_10x15x4, lid_bearing=BEARING_10x15x4_FLANGED, barrel_bearing=BEARING_10x15x4,
                      fraction_of_max_turns=0.55, ratchet_screws=MachineScrew(3, grub=True))
 
@@ -70,6 +75,13 @@ train.recalculate_pendulum_period()
 train.set_powered_wheel_ratios([[58, 10], [55, 10]])
 train.print_info()
 
+standard_ratio = 61*64/100
+ratio = 58*55/100
+
+power_ratio = (spring.height/SMITHS_EIGHT_DAY_MAINSPRING.height) * (spring.length / SMITHS_EIGHT_DAY_MAINSPRING.length) * (standard_ratio/ratio)
+
+print(f"power ratio: {power_ratio}")
+
 pendulumSticksOut=10
 backPlateFromWall=30
 
@@ -85,8 +97,6 @@ train.generate_arbors_dicts([
         "style": gear_style,
         "pinion_at_front": True,
         "arbor_split": SplitArborType.NORMAL_ARBOR,
-        # "pinion_extension": 3,
-        "pinion_type": PinionType.LANTERN,
         "rod_diameter": 11.9,
         "module": WheelPinionPair.module_size_for_lantern_pinion_trundle_diameter(1.2, leaves=train.chain_wheel_ratios[0][1]),
     },
@@ -109,7 +119,7 @@ train.generate_arbors_dicts([
         "pinion_at_front": True,
         "arbor_split": SplitArborType.NORMAL_ARBOR,
         # "pinion_extension": 1,
-        "pinion_type": PinionType.LANTERN,
+        "pinion_type": PinionType.LANTERN_THIN,
         "rod_diameter": 3,
         "module": 0.9,
         "pinion_thick": 8,
@@ -121,36 +131,35 @@ train.generate_arbors_dicts([
         "wheel_thick": 2.5,
         "style": gear_style,
         "pinion_at_front": False,
-        "arbor_split": SplitArborType.NORMAL_ARBOR,
         "pinion_extension": 15,
         "pinion_type": PinionType.PLASTIC,
         "rod_diameter": 3,
-        "module": 0.9,#1.14,
-        #there appears to be a bug which has left this pinion butted right up to the back plate - temp fix, try and force it to produce a standoff without changing full plate distance
-        "pinion_thick": 7-0.4
+        "module": 0.9,
+        "pinion_thick": 6,
+        "end_cap_thick": 0
     },
     {
         #third wheel
         "wheel_thick": 2.5,
         "style": gear_style,
-        "arbor_split": SplitArborType.NORMAL_ARBOR,
         "pinion_extension": 0,
         "pinion_type": PinionType.PLASTIC,
         "rod_diameter": 3,
-        "module": 0.85,#1.14,
+        "module": 0.85,
         "pinion_thick": 7,
-        "pinion_at_front": False
+        "pinion_at_front": False,
+        "end_cap_thick": 0
     },
     {
         #escape wheel
         "wheel_thick": 2.5,
         "style": gear_style,
         "pinion_at_front": True,
-        # "arbor_split": SplitArborType.NORMAL_ARBOR,
         "pinion_extension": 8,
         "pinion_type": PinionType.PLASTIC,
         "rod_diameter": 3,
-        "pinion_thick": 7
+        "pinion_thick": 7,
+        "end_cap_thick": 0
     },
 ])
 
@@ -169,10 +178,10 @@ dial_d = 152
 dial_width=20
 
 dial = Dial(outside_d=dial_d, bottom_fixing=False, top_fixing=False, romain_numerals_style=RomanNumeralStyle.SIMPLE_SQUARE, style=DialStyle.ROMAN_NUMERALS,
-                        outer_edge_style=DialStyle.CONCENTRIC_CIRCLES, seconds_style=DialStyle.CONCENTRIC_CIRCLES, dial_width=dial_width, pillar_style=pillar_style, raised_detail=True)
+                        outer_edge_style=DialStyle.LINES_ARC, dial_width=dial_width, pillar_style=pillar_style, raised_detail=True)
 motion_works_angle_deg=None
 
-gear_train_layout = GearLayout2D.get_old_gear_train_layout(train, GearTrainLayout.COMPACT, extra_anchor_distance=4.5)
+gear_train_layout = GearLayout2D.get_old_gear_train_layout(train, GearTrainLayout.COMPACT, extra_anchor_distance=5.2)
 
 motion_works_angle_deg = rad_to_deg(math.pi*1.5 - (gear_train_layout.get_angle_between(2,1) - math.pi*1.5))
 
@@ -191,9 +200,8 @@ hands = Hands(style=hand_style, minute_fixing="square", minute_fixing_d1=motion_
 
 assembly = Assembly(plates, hands=hands, time_seconds=30, pendulum=pendulum, name=clock_name, key_angle_deg=360/12)
 
-
-dial_colours=[Colour.WHITE, Colour.BLACK]
-hand_colours=[Colour.WHITE, Colour.BLACK]
+dial_colours=[Colour.WHITE, Colour.BRASS]
+hand_colours=[Colour.WHITE, Colour.BRASS]
 # hand_colours = None
 plate_colours = [Colour.DARK_PURPLE, Colour.BRASS, Colour.BRASS, Colour.BRASS]
 

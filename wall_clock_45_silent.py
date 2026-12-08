@@ -32,8 +32,11 @@ teeth = 24#36
 escapement_info = AnchorEscapement.get_with_optimal_pallets(teeth=teeth, drop_deg=5)
 #nylon wire only 0.15, but need a hole big enough to print well
 # escapement = SilentPinPalletAnchorEscapement(teeth=teeth, drop=escapement_info.drop_deg, lift=escapement_info.lift_deg, run=escapement_info.run_deg, lock=escapement_info.lock_deg, pin_diameter=1.4)
+escapement_info = AnchorEscapement.get_with_optimal_pallets(teeth=teeth, drop_deg=3)
+escapement = PinPalletTwoSidedAnchorEscapement(teeth=teeth, drop=escapement_info.drop_deg, lift=escapement_info.lift_deg, run=escapement_info.run_deg, lock=escapement_info.lock_deg, pin_diameter=1, gap_size=10)
+
 #silent worked but seems to have issues? tempted to try replacing wth conventional, as it's just as loud with the thick "gut" anyway.
-escapement = AnchorEscapement.get_with_optimal_pallets(teeth=teeth, drop_deg=2)
+# escapement = AnchorEscapement.get_with_optimal_pallets(teeth=teeth, drop_deg=2)
 barrel_gear_thick = 5
 
 # this looks plausible, but not sure I want to push my luck
@@ -153,12 +156,12 @@ TODO:
  - potentially move anchor downwards, since we can ensure it completely avoids clashing with any wheels. Will require some tweaks to GearLayout2D. Will the pendulum still fit?
  - pinion extensions for lantern pinions could just have a solid extension if above a certain amount? like normal pinion extensions.
 '''
-
+pendulum_fixing = ColletFixingPendulumWithBeatSettingThinner()
 plates = RoundClockPlates(train, motion_works, name="Wall 45b", dial=dial, plate_thick=plate_thick, layer_thick=0.2, pendulum_sticks_out=pendulum_sticks_out,
                                 motion_works_angle_deg=motion_works_angle_deg, leg_height=0, fully_round=True, style=plate_style, pillar_style=pillar_style,
                                 second_hand=True, standoff_pillars_separate=True, plaque=plaque, split_detailed_plate=False,
                                 gear_train_layout=gear_train_layout, fewer_arms=True, back_plate_from_wall=back_plate_from_wall,
-                          wall_fixings_nearest=-1)
+                          wall_fixings_nearest=-1, pendulum_fixing=pendulum_fixing)
 
 print(f"Bearing pos for anchor: {plates.bearing_positions[-1]}")
 fixings = plates.get_screwhole_positions()

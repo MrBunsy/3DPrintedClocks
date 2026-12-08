@@ -6,7 +6,7 @@ import math
 from .pillars import *
 from .types import *
 from .utility import *
-from .cuckoo_bits import roman_numerals
+from .cuckoo_bits import roman_numerals_cuckoo
 import numpy as np
 import os
 from .cosmetics import tony_the_clock
@@ -470,7 +470,7 @@ class RomanNumerals:
         self.stroke_style = StrokeStyle.ROUND
 
         if self.style == RomanNumeralStyle.SIMPLE_SQUARE:
-            self.stroke_style = StrokeStyle.SQUARE
+            self.stroke_style = StrokeStyle.BUTT
 
     def get_inclusion_ring(self):
         '''
@@ -585,7 +585,7 @@ class RomanNumerals:
         '''
 
         if self.style == RomanNumeralStyle.CUCKOO:
-            return roman_numerals(number_string, self.height, thick=self.thick, invert=invert)
+            return roman_numerals_cuckoo(number_string, self.height, thick=self.thick, invert=invert)
 
         widths = []
         for char in number_string:
@@ -1157,7 +1157,7 @@ class FancyFrenchArabicNumbers(CustomFontDrawing):
             bottom_pos = (-width/2, centre[1] - self.thick_line_width/2)
             centre_y = (top_pos[1] + bottom_pos[1])/2
 
-            joining_line = get_stroke_line([top_pos, bottom_pos], wide=self.thin_line_width*2, thick=self.thick, style=StrokeStyle.SQUARE).intersect(cq.Workplane("XY").rect(width, top_pos[1] - bottom_pos[1]).extrude(self.thick).translate((0,centre_y)))
+            joining_line = get_stroke_line([top_pos, bottom_pos], wide=self.thin_line_width*2, thick=self.thick, style=StrokeStyle.BUTT).intersect(cq.Workplane("XY").rect(width, top_pos[1] - bottom_pos[1]).extrude(self.thick).translate((0,centre_y)))
 
             choppy = cq.Workplane("XY").moveTo(bottom_pos[0], bottom_pos[1]).lineTo(top_pos[0], top_pos[1]).lineTo(-width/2, self.height/2).close().extrude(self.thick)
 
@@ -1753,7 +1753,7 @@ class Dial:
             roman_numerals_font = RomanNumerals(height=numeral_height, thick = self.detail_thick, centre_radius=numeral_r, style=self.romain_numerals_style)
 
         if self.font is not None:
-            #if font, use that, otherwise use the old hand-written cuckoo numerals
+            #if font, use that, otherwise use the old hand-written cuckoo/roman numerals
             number_spaces = [TextSpace(x=0, y=0, width=numeral_height*2.5, height=numeral_height, horizontal=True, text=number, thick=self.detail_thick, font=self.font) for number in numbers]
 
             max_text_size = min([text_space.get_text_max_size() for text_space in number_spaces])
@@ -2507,3 +2507,93 @@ class Dial:
 
         if self.raised_detail:
             export_STL(self.get_supports(),"dial_supports", name, path)
+
+class CuckooFront:
+    '''
+    Not a dial, but the front of a cuckoo clock
+    '''
+    def __init__(self, width=120, height=160, hands_from_bottom=0.5, dial_diameter=50):
+        self.width = width
+        self.height = height
+        self.hands_from_bottom = hands_from_bottom
+        self.dial_diameter = dial_diameter
+        self.dial_pos = Vector(0, -self.height*0.15)
+        self.dial_hole_diameter = 20
+
+        self.top_triangle_height = self.height*0.2
+        self.thick = 5
+        self.dial_recess_thick = 1
+        self.edges_thick = 1
+        self.edges_wide = self.width*0.1
+        self.edges_edge_wide = self.edges_wide*0.25
+
+        self.total_height = self.height + self.top_triangle_height
+
+    def get_front(self):
+
+        def basic_shape_2d():
+            return cq.Workplane("XY").moveTo(self.width/2,-self.height/2).lineTo(-self.width/2, -self.height/2).lineTo(-self.width/2, self.height/2)\
+                          .lineTo(0, self.height/2 + self.top_triangle_height).lineTo(self.width/2, self.height/2).close()
+
+        basic_shape = basic_shape_2d().extrude(self.thick)
+
+
+        front = basic_shape.cut(cq.Workplane("XY").moveTo(self.dial_pos.x, self.dial_pos.y).circle(self.dial_hole_diameter/2).extrude(self.thick))
+        front = front.cut(cq.Workplane("XY").moveTo(self.dial_pos.x, self.dial_pos.y).circle(self.dial_diameter/2).extrude(self.dial_recess_thick).translate((0,0,self.thick-self.dial_recess_thick)))
+
+        corners = [
+            #bottom left
+            Vector(-self.width/2+self.edges_wide/2, -self.height/2 + self.edges_wide/2),
+            # top left
+            Vector(-self.width/2+self.edges_wide/2, self.height/2 - self.edges_wide/2),
+            # tippity top
+            Vector(0, self.height / 2 + self.top_triangle_height - self.edges_wide / 2),
+            # top right
+            Vector(self.width / 2 - self.edges_wide / 2, self.height / 2 - self.edges_wide / 2),
+            # bottom right
+            Vector(self.width / 2 - self.edges_wide / 2, -self.height / 2 + self.edges_wide / 2),
+
+        ]
+
+        # #raised around teh edge
+        # edges = basic_shape_2d().extrude(self.thick + self.edges_thick).cut(cq.Workplane("XY").moveTo(0, self.top_triangle_height/2 + self.edges_wide).rect(self.width-self.edges_wide*2, self.total_height).extrude(self.thick + self.edges_thick))
+        #
+        # corners = cq.Workplane("XY")
+        #
+        # for x in [-1, 1]:
+        #     edges = edges.cut(cq.Workplane("XY").moveTo(x*(-self.width/2 + self.edges_wide/2), self.top_triangle_height/2 + self.edges_edge_wide).rect(self.edges_wide - self.edges_edge_wide*2, self.total_height).extrude(self.edges_thick).translate((0,0, self.thick)))
+        #
+        #     corner = Vector(x*(self.width/2 - self.edges_wide/2), -self.height/2 + self.edges_wide/2)
+        #     corners = corners.union(
+        #         cq.Workplane("XY").moveTo(corner.x, corner.y).rect(self.edges_wide, self.edges_wide).extrude(self.thick + self.edges_thick).cut(
+        #             cq.Workplane("XY").moveTo(corner.x, corner.y).circle(self.edges_wide/2 - self.edges_edge_wide).extrude(self.edges_thick).translate((0,0,self.thick))
+        #         )
+        #     )
+        #
+        # edges = edges.cut(
+        #     cq.Workplane("XY").moveTo(0, -self.height/2 + self.edges_wide/2).rect(self.width - self.edges_edge_wide*2, self.edges_wide - self.edges_edge_wide * 2).extrude(self.edges_thick).translate(
+        #         (0, 0, self.thick)))
+        edges = get_stroke_line(corners,wide=self.edges_wide, thick=self.thick + self.edges_thick, style=StrokeStyle.SQUARE, loop=True)
+
+        front = front.union(edges)#.union(corners)
+
+        channels_cutter = cq.Workplane("XY")
+
+        channels_total = 6
+
+        channel_wide = (self.width - self.edges_wide*2) / (channels_total*2)
+        channel_deep = self.edges_thick
+
+        for channel_index in range(channels_total):
+            x = self.edges_wide-self.width/2 + channel_wide*channel_index*2 + channel_wide
+            channel = cq.Workplane("XY").moveTo(x, self.dial_pos.y + self.height/2).rect(channel_wide, self.height).extrude(channel_wide)
+
+            channel = channel.edges("<Z").fillet(channel_wide*0.2)
+
+            channels_cutter.add(channel)
+        # front = front.cut(channels_cutter.translate((0,0,self.thick - channel_deep)))
+
+        # return channels_cutter
+
+
+        return front

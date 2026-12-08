@@ -194,8 +194,10 @@ def back(width=110, height=114.75, lip_thick=1.9,thick=7.5,hole_d=20,hole_y=45,g
 
     return back
 
-
-def roman_numerals(number, height, workplane=None, thick=0.4, invert=False):
+'''
+originally written for the cuckoo dial, but now is wrapped and usable in Dial if style == RomanNumeralStyle.CUCKOO
+'''
+def roman_numerals_cuckoo(number, height, workplane=None, thick=0.4, invert=False):
     if workplane is None:
         workplane = cq.Workplane("XY")
     width = height * 0.1
@@ -320,7 +322,7 @@ def dial(diameter=62, hole_d=7, black=True):
         angleRads = -i*(math.pi*2/12)-math.pi/2
         fontAngleDegs = 360*angleRads/(math.pi*2)+90
 
-        numcq = roman_numerals(num, fontsize,cq.Workplane("XY"), fontThick).rotate((0,0,0),(0,0,1),fontAngleDegs).translate((math.cos(angleRads)*fontY,math.sin(angleRads)*fontY, base_thick))
+        numcq = roman_numerals_cuckoo(num, fontsize, cq.Workplane("XY"), fontThick).rotate((0, 0, 0), (0, 0, 1), fontAngleDegs).translate((math.cos(angleRads) * fontY, math.sin(angleRads) * fontY, base_thick))
         numberscqs.append(numcq)
 
     numberscq_base = numberscqs[0]

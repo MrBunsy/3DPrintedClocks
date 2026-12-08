@@ -198,7 +198,7 @@ class ArithmeticSpiral:
         return twirly
 
 
-def get_stroke_curve(start, end, start_dir, end_dir, wide, thick, style=StrokeStyle.SQUARE):
+def get_stroke_curve(start, end, start_dir, end_dir, wide, thick, style=StrokeStyle.BUTT):
     '''
     this doesn't actually work in many cases :(
     '''
@@ -230,31 +230,59 @@ def get_stroke_curve(start, end, start_dir, end_dir, wide, thick, style=StrokeSt
 
 def get_stroke_line(original_points, wide, thick, style=StrokeStyle.ROUND, loop=False):
 
-    points = original_points.copy()
+    if isinstance(original_points[0], Vector):
+        points = original_points[:]
+    else:
+        points = [Vector.from_set(point) for point in original_points]
 
-    if loop:
-        points.append(original_points[0])
+    # if loop:
+    #     points.append(original_points[0])
 
     line = cq.Workplane("XY")
 
     for i, point in enumerate(points):
-        if i > len(points) - 2:
+        if i > len(points) - 2 and not loop:
             break
-        next_point = points[i+1]
+        next_point = points[(i+1)%len(points)]
 
+        #could vectorify this at some point
         angle = math.atan2(next_point[1] - point[1], next_point[0] - point[0]) + math.pi/2
         centre = ((point[0] + next_point[0])/2, (point[1] + next_point[1])/2)
-        length = np.linalg.norm(np.subtract(next_point, point))
+
+        length = next_point.distance_to(point)
+
         line = line.union(cq.Workplane("XY").rect(wide,length).extrude(thick).rotate((0,0,0), (0,0,1), rad_to_deg(angle)).translate(centre))
         if style == StrokeStyle.ROUND:
             try:
-                line = line.union(cq.Workplane("XY").circle(wide/2).extrude(thick).translate(point))
+                line = line.union(cq.Workplane("XY").circle(wide/2).extrude(thick).translate(point.as_set()))
             except:
                 print(f"Failed to add circle on stroke line at {point}")
 
+        if style in [StrokeStyle.SQUARE, StrokeStyle.BUTT] and (i < len(points)-2 or loop):
+            next_next_index = (i+2)%len(points)
+            next_next_point = points[next_next_index]
+            #tidy up the square corners - should really extend lines on either side, find the point and do it properly
+            # or could be lazy and extend two lines and intersect() them
+            line1_dir = next_point.subtract(point).unit()
+            line2_dir = next_point.subtract(next_next_point).unit()
+
+            #I chose lazy
+            extendy_length = wide*10
+            line1_extendo = cq.Workplane("XY").rect(extendy_length, wide).extrude(thick).rotate((0,0,0), (0,0,1), rad_to_deg(line1_dir.angle())).translate(next_point.add(line1_dir.multiply(extendy_length/2)).as_set())
+            line2_extendo = cq.Workplane("XY").rect(extendy_length, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(line2_dir.angle())).translate(next_point.add(line2_dir.multiply(extendy_length / 2)).as_set())
+            line = line.union(line1_extendo.intersect(line2_extendo))
+
+
     if style == StrokeStyle.ROUND:
         #cap off the end
-        line = line.union(cq.Workplane("XY").circle(wide / 2).extrude(thick).translate(points[-1]))
+        line = line.union(cq.Workplane("XY").circle(wide / 2).extrude(thick).translate(points[-1].as_set()))
+
+    if style == StrokeStyle.SQUARE and not loop:
+        #cap off the start
+        line = line.union(cq.Workplane("XY").rect(wide, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(points[0].angle_between(points[1]))).translate(points[0].as_set()))
+        # and end
+        line = line.union(cq.Workplane("XY").rect(wide, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(points[-2].angle_between(points[-1]))).translate(points[-1].as_set()))
+
 
     return line
 

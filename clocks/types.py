@@ -190,6 +190,7 @@ class GearStyle(Enum):
 
 class StrokeStyle(Enum):
     ROUND = "rounded"
+    BUTT = "butt"
     SQUARE = "square"
 
 class AnchorStyle(Enum):

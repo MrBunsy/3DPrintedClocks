@@ -101,9 +101,9 @@ dial_d = 152
 dial_width=20
 
 dial = Dial(outside_d=dial_d, bottom_fixing=False, top_fixing=False, romain_numerals_style=RomanNumeralStyle.SIMPLE_SQUARE, style=DialStyle.ROMAN_NUMERALS,
-                        outer_edge_style=DialStyle.CONCENTRIC_CIRCLES, seconds_style=DialStyle.CONCENTRIC_CIRCLES, dial_width=dial_width, raised_detail=True)
+                        outer_edge_style=DialStyle.LINES_ARC, seconds_style=DialStyle.CONCENTRIC_CIRCLES, dial_width=dial_width, raised_detail=True)
 
-hand_style = HandStyle.SPADE
+hand_style = HandStyle.SWORD
 hands = Hands(style=hand_style, minute_fixing="square", minute_fixing_d1=motion_works.get_minute_hand_square_size(), hourfixing_d=motion_works.get_hour_hand_hole_d(),
                   length=dial.outside_d * 0.45, thick=motion_works.minute_hand_slot_height, outline=1, outline_same_as_body=False, chunky=True,
                    seconds_hand_thick=1.5, outline_on_seconds=1, include_seconds_hand=True)

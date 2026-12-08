@@ -780,6 +780,7 @@ class Colour:
     DARKER_GREY = (30, 30, 30)
     BLACK = "black"
     BROWN = (66, 40, 14)  # (139,69,19)
+    DARK_BROWN = (44, 30, 9)
     DARK_PURPLE = (12, 11, 17)
     ICE_BLUE = (0, 153, 255)#, 0.5)
     TEAL = (64,224,208)
@@ -2158,3 +2159,50 @@ class BillOfMaterials:
 
             # pdf.save2(os.path.join(out_path,f'{self.tidy_name()}.pdf'))
             pdf.save(os.path.join(out_path, f'{self.tidy_name()}.pdf'))
+
+class Vector:
+    def __init__(self, x, y, z=None):
+        self.x = x
+        self.y = y
+        self.z = z
+
+    def as_set(self):
+        if self.z is not None:
+            return (self.x, self.y, self.z)
+        return (self.x, self.y)
+
+    def __getitem__(self, index):
+        return self.as_set()[index]
+
+    def multiply(self, a):
+        return Vector(self.x*a, self.y*a, self.z*a if self.z is not None else None)
+
+    def subtract(self, b):
+        return self.add(b.multiply(-1))
+
+    def add(self, b):
+        return Vector(self.x + b.x, self.y + b.y, self.z + b.z if self.z is not None else None)
+
+    def length_squared(self):
+        return self.x**2 + self.y **2 + (self.z**2 if self.z is not None else 0)
+
+    def length(self):
+        return math.sqrt(self.length_squared())
+
+    def unit(self):
+        return self.multiply(1/self.length())
+
+    def distance_to(self, b):
+        return self.subtract(b).length()
+
+    def angle_between(self, b):
+        return math.atan2(b.y - self.y, b.x - self.x)
+
+    def angle(self):
+        return math.atan2(self.y, self.x)
+
+    @staticmethod
+    def from_set(a_set):
+        if len(a_set) == 2:
+            return Vector(a_set[0], a_set[1])
+        return Vector(a_set[0], a_set[1], a_set[2])
