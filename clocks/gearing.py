@@ -17,6 +17,8 @@ source, You must where practicable maintain the Source Location visible
 on the external case of the clock or other products you make using this
 source.
 '''
+from __future__ import annotations
+
 import math
 import numpy as np
 
@@ -1879,7 +1881,7 @@ To keep this assembly together, use a small amount of superglue between the whee
 class ArborForPlate:
 
     def __init__(self, arbor, plates, arbor_extension_max_radius, pendulum_sticks_out=0, pendulum_at_front=True, bearing=None,
-                 back_from_wall=0, endshake = 1, pendulum_fixing = None, bearing_position=None, direct_arbor_d = DIRECT_ARBOR_D, crutch_space=10,
+                 back_from_wall=0, endshake = 1, pendulum_fixing = None, bearing_position:Vector|None=None, direct_arbor_d = DIRECT_ARBOR_D, crutch_space=10,
                  previous_bearing_position=None, front_anchor_from_plate=-1, pendulum_length=-1):
         '''
         Given a basic Arbour and a specific plate class do the following:
@@ -2204,7 +2206,7 @@ class ArborForPlate:
 
     def get_anchor_shapes(self):
         shapes = {}
-        previous_bearing_to_here = np_to_set(np.subtract(self.bearing_position, self.previous_bearing_position))
+        previous_bearing_to_here = self.bearing_position.subtract(self.previous_bearing_position)
         anchor_angle =  rad_to_deg(math.atan2(previous_bearing_to_here[1], previous_bearing_to_here[0]) - math.pi/2)
         #the Arbor will flip the anchor to the correct clockwiseness
         anchor = self.arbor.get_anchor().rotate((0, 0, 0), (0, 0, 1), anchor_angle)
@@ -2449,7 +2451,7 @@ class ArborForPlate:
                 if spring_barrel.ratchet_at_back:
                     assembly = assembly.add(spring_barrel.get_inner_collet().rotate((0,0,0),(0,1,0),180).translate((0, 0, -self.bearing_position[2] + spring_barrel.back_collet_thick)))
 
-            assembly = assembly.translate(self.bearing_position).translate((0,0, self.back_plate_thick + self.endshake/2))
+            assembly = assembly.translate(self.bearing_position.as_tuple()).translate((0, 0, self.back_plate_thick + self.endshake / 2))
         else:
             #"normal" wheel-pinion pair (or escape wheel if not on the front/back of the clock)
             arbor = shapes["wheel"]
@@ -2469,7 +2471,7 @@ class ArborForPlate:
             if not self.arbor.pinion_at_front:
                 arbor = arbor.rotate((0,0,0),(1,0,0),180).translate((0,0,self.total_thickness))
 
-            assembly = assembly.add(arbor.translate(self.bearing_position).translate((0,0, self.back_plate_thick + self.endshake/2)))
+            assembly = assembly.add(arbor.translate(self.bearing_position.as_tuple()).translate((0, 0, self.back_plate_thick + self.endshake / 2)))
 
         #
         # if self.need_separate_arbor_extension(front=True):
@@ -2480,10 +2482,10 @@ class ArborForPlate:
         #     assembly = assembly.add(self.get_arbor_extension(front = False).rotate((0,0,0),(1,0,0),180).translate(self.bearing_position).translate((0,0,self.endshake/2 + self.back_plate_thick)))
 
         if "arbor_extension_front" in shapes:
-            assembly = assembly.add(shapes["arbor_extension_front"].translate(self.bearing_position).translate((0, 0, self.endshake / 2 + self.total_thickness + self.back_plate_thick)))
+            assembly = assembly.add(shapes["arbor_extension_front"].translate(self.bearing_position.as_tuple()).translate((0, 0, self.endshake / 2 + self.total_thickness + self.back_plate_thick)))
 
         if "arbor_extension_rear" in shapes:
-            assembly = assembly.add(shapes["arbor_extension_rear"].rotate((0, 0, 0), (1, 0, 0), 180).translate(self.bearing_position).translate((0, 0, self.endshake / 2 + self.back_plate_thick)))
+            assembly = assembly.add(shapes["arbor_extension_rear"].rotate((0, 0, 0), (1, 0, 0), 180).translate(self.bearing_position.as_tuple()).translate((0, 0, self.endshake / 2 + self.back_plate_thick)))
 
         return assembly
     #

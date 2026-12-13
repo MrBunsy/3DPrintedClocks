@@ -21,6 +21,8 @@ import math
 import numpy as np
 from math import sin, cos, pi, floor
 import cadquery as cq
+from typing import List
+
 from .utility import *
 from .types import *
 
@@ -58,7 +60,8 @@ def get_stroke_arc(from_pos, to_pos, radius, wide, thick, style=StrokeStyle.ROUN
 
     negative radius seems to be broken in some cases? workaround is to adjust order of from and to pos
     '''
-
+    from_pos = Vector.safe_as_tuple(from_pos)
+    to_pos = Vector.safe_as_tuple(to_pos)
     #temp hack
     if radius < 0:
         radius *= -1
@@ -226,15 +229,68 @@ def get_stroke_curve(start, end, start_dir, end_dir, wide, thick, style=StrokeSt
             curve = curve.union(cq.Workplane("XY").circle(wide/2).extrude(thick).translate(pos))
 
     return curve
-    
+
+#: List[Vector]
+def get_corner_centre_for_line(corner_outer_points, line_wide:float, acute_angle_side=False):
+    '''
+    given three points (Vectors) which represent the outside of a corner, get the position
+    for the point on a stroke like which would butt up perfectly with these points
+
+    useful if you want a raised edge around a non-round shape
+    '''
+    if len(corner_outer_points) != 3:
+        raise ValueError("Need three points to describe a corner")
+    line_a = Line(corner_outer_points[1], another_point=corner_outer_points[0])
+    # line_a_inner_dir = line_a.get_perpendicular_direction()
+    line_b = Line(corner_outer_points[1], another_point=corner_outer_points[2])
+
+    #https://en.wikipedia.org/wiki/Rhombus#Diagonals
+    h = line_wide
+    angle = line_a.get_angle_between_lines(line_b, acute=acute_angle_side)
+    #h = a*sin(angle)
+    #h/a = sin(angle)
+    #a = h/sin(angle)
+    side_length = line_wide/sin(angle)
+    diagonal = side_length * math.sqrt(2 + 2*math.cos(angle))
+
+    centre_dir = line_a.dir.add(line_b.dir).unit()
+    return corner_outer_points[1].add(centre_dir.multiply(diagonal/2))
+
+
+# def get_square_corner_filler(corner_points: List[Vector], line_wide, acute_angle_side=False):
+#     '''
+#     for a stroke line, get a shape that fits in the corner neatly
+#
+#     given three points (Vectors) which represent the corner
+#     '''
+#     if len(corner_points) != 3:
+#         raise ValueError("Need three points to describe a corner")
+#     centre_point = corner_points[1]
+#     dir_a = corner_points[0].subtract(centre_point)
+#     dir_b = corner_points[2].subtract(centre_point)
+#
+#     dir_a_clockwise = dir_a.perpendicular(True)
+#     dir_b_anticlockwise = dir_b.perpendicular(False)
+#
+#     centre_dir = dir_a.add(dir_b).unit()
+#
+#     #see
+#     angle = dir_a.angle_between(dir_b, acute=acute_angle_side)
+#     side_length = line_wide / sin(angle)
+#     diagonal = side_length * math.sqrt(2 + 2 * math.cos(angle))
+#
+#     corners = [
+#         centre_point.add(dir_a.multiply(line_wide/2)).add(dir_a_clockwise.multiply(line_wide/2)),
+#
+#     ]
 
 def get_stroke_line(original_points, wide, thick, style=StrokeStyle.ROUND, loop=False):
 
-    if isinstance(original_points[0], Vector):
-        points = original_points[:]
-    else:
-        points = [Vector.from_set(point) for point in original_points]
-
+    # if isinstance(original_points[0], Vector):
+    #     points = original_points[:]
+    # else:
+    #     points = [Vector.from_tuple(point) for point in original_points]
+    points = [Vector.from_tuple(point) for point in original_points]
     # if loop:
     #     points.append(original_points[0])
 
@@ -254,7 +310,7 @@ def get_stroke_line(original_points, wide, thick, style=StrokeStyle.ROUND, loop=
         line = line.union(cq.Workplane("XY").rect(wide,length).extrude(thick).rotate((0,0,0), (0,0,1), rad_to_deg(angle)).translate(centre))
         if style == StrokeStyle.ROUND:
             try:
-                line = line.union(cq.Workplane("XY").circle(wide/2).extrude(thick).translate(point.as_set()))
+                line = line.union(cq.Workplane("XY").circle(wide/2).extrude(thick).translate(point.as_tuple()))
             except:
                 print(f"Failed to add circle on stroke line at {point}")
 
@@ -268,20 +324,20 @@ def get_stroke_line(original_points, wide, thick, style=StrokeStyle.ROUND, loop=
 
             #I chose lazy
             extendy_length = wide*10
-            line1_extendo = cq.Workplane("XY").rect(extendy_length, wide).extrude(thick).rotate((0,0,0), (0,0,1), rad_to_deg(line1_dir.angle())).translate(next_point.add(line1_dir.multiply(extendy_length/2)).as_set())
-            line2_extendo = cq.Workplane("XY").rect(extendy_length, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(line2_dir.angle())).translate(next_point.add(line2_dir.multiply(extendy_length / 2)).as_set())
+            line1_extendo = cq.Workplane("XY").rect(extendy_length, wide).extrude(thick).rotate((0,0,0), (0,0,1), rad_to_deg(line1_dir.angle())).translate(next_point.add(line1_dir.multiply(extendy_length/2)).as_tuple())
+            line2_extendo = cq.Workplane("XY").rect(extendy_length, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(line2_dir.angle())).translate(next_point.add(line2_dir.multiply(extendy_length / 2)).as_tuple())
             line = line.union(line1_extendo.intersect(line2_extendo))
 
 
     if style == StrokeStyle.ROUND:
         #cap off the end
-        line = line.union(cq.Workplane("XY").circle(wide / 2).extrude(thick).translate(points[-1].as_set()))
+        line = line.union(cq.Workplane("XY").circle(wide / 2).extrude(thick).translate(points[-1].as_tuple()))
 
     if style == StrokeStyle.SQUARE and not loop:
         #cap off the start
-        line = line.union(cq.Workplane("XY").rect(wide, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(points[0].angle_between(points[1]))).translate(points[0].as_set()))
+        line = line.union(cq.Workplane("XY").rect(wide, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(points[0].angle_between(points[1]))).translate(points[0].as_tuple()))
         # and end
-        line = line.union(cq.Workplane("XY").rect(wide, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(points[-2].angle_between(points[-1]))).translate(points[-1].as_set()))
+        line = line.union(cq.Workplane("XY").rect(wide, wide).extrude(thick).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(points[-2].angle_between(points[-1]))).translate(points[-1].as_tuple()))
 
 
     return line

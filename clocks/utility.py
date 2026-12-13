@@ -828,25 +828,22 @@ class Line:
         anotherPoint (x,y) - somewhere this line passes through as well as start
         '''
 
-        self.start = start
+        self.start = Vector.from_tuple(start)
+        if another_point is not None:
+            another_point = Vector.from_tuple(another_point)
 
         self.anotherPoint = None
         if direction is not None:
-            self.dir = direction
+            self.dir = Vector.from_tuple(direction).unit()
 
         elif angle is not None:
-            self.dir = (math.cos(angle), math.sin(angle))
+            self.dir = Vector.polar(angle)
         elif another_point is not None:
-            self.dir = (another_point[0] - start[0], another_point[1] - start[1])
+            self.dir = another_point.subtract(self.start).unit()
             # store for hackery
             self.anotherPoint = another_point
         else:
             raise ValueError("Need one of angle, direction or anotherPoint")
-        # make unit vector
-        length = np.linalg.norm(self.dir)
-        if length <=0:
-            raise ValueError(f"length is not positive: {length}")
-        self.dir = np_to_set(np.divide(self.dir, length))
 
     def get2D(self, length=100, both_directions=False):
         line = cq.Workplane("XY").moveTo(self.start[0], self.start[1]).line(self.dir[0] * length, self.dir[1] * length)
@@ -856,7 +853,7 @@ class Line:
 
     def get_direction(self, negative=False):
         if negative:
-            return (-self.dir[0], -self.dir[1])
+            return self.dir.multiply(-1)
         else:
             return self.dir
 
@@ -879,10 +876,11 @@ class Line:
 
         z = 1 if clockwise else -1
 
-        return np.cross(self.dir, [0, 0, z])[:-1]
+        # return Vector.from_set(np.cross(self.dir.as_set(3), [0, 0, z])[:-1])
+        return self.dir.cross(Vector(0,0,z))
 
     def dot_product(self, b):
-        return np.dot(self.dir, b.dir)
+        return np.dot(self.dir.as_tuple(), b.dir.as_tuple())
 
     def intersection_with_circle(self, circle_centre, circle_r, line_length=-1):
         '''
@@ -895,7 +893,7 @@ class Line:
         //does a circle intersect a line?
         //returns points where circle intersects.
         '''
-        x1, y1 = self.start
+        x1, y1 = self.start.as_tuple()
 
         if self.anotherPoint is None or line_length > 0:
             if line_length < 0:
@@ -2161,18 +2159,41 @@ class BillOfMaterials:
             pdf.save(os.path.join(out_path, f'{self.tidy_name()}.pdf'))
 
 class Vector:
+    '''
+    After writing this I've discoverd I'd accidentally been using Line for a lot of the vector work already
+    so there's some overlap with Line
+    '''
     def __init__(self, x, y, z=None):
         self.x = x
         self.y = y
         self.z = z
 
-    def as_set(self):
+    def as_tuple(self, force_length=2):
         if self.z is not None:
             return (self.x, self.y, self.z)
+        elif force_length >2:
+            return (self.x, self.y, 0)
         return (self.x, self.y)
+    '''
+    while I swill switch everything over, there's some meshing of new and old
+    '''
+    @staticmethod
+    def safe_as_tuple(vectorish):
+        if isinstance(vectorish, Vector):
+            return vectorish.as_tuple()
+        return vectorish
 
+    # behave like the old set or list for useful backwards compatibility
     def __getitem__(self, index):
-        return self.as_set()[index]
+        return self.as_tuple()[index]
+
+    def __setitem__(self, index, value):
+        if index == 0:
+            self.x = value
+        if index == 1:
+            self.y = value
+        if index == 2:
+            self.z = value
 
     def multiply(self, a):
         return Vector(self.x*a, self.y*a, self.z*a if self.z is not None else None)
@@ -2192,6 +2213,9 @@ class Vector:
     def unit(self):
         return self.multiply(1/self.length())
 
+    def two_d(self):
+        return Vector(self.x, self.y)
+
     def distance_to(self, b):
         return self.subtract(b).length()
 
@@ -2201,8 +2225,31 @@ class Vector:
     def angle(self):
         return math.atan2(self.y, self.x)
 
+    def cross(self, b):
+        return Vector.from_tuple(np.cross(self.as_tuple(3), b.as_tuple(3))[:-1])
+
+    def perpendicular(self, clockwise=True):
+        z = 1 if clockwise else -1
+        cross = self.cross(Vector(0, 0, z))
+        return Vector(cross.x, cross.y)
+
+    def dot_product(self, b):
+        return np.dot(self.as_tuple(), b.as_tuple())
+
+    def clone(self):
+        return Vector(self.x, self.y, self.z)
+
     @staticmethod
-    def from_set(a_set):
-        if len(a_set) == 2:
-            return Vector(a_set[0], a_set[1])
-        return Vector(a_set[0], a_set[1], a_set[2])
+    def from_tuple(a_tuple):
+        # bit cheeky, useful as I slowly switch everything over to Vectors, if it's already a vector just clone it
+        try:
+            return Vector(a_tuple.x, a_tuple.y, a_tuple.z)
+        except:
+
+            if len(a_tuple) == 2:
+                return Vector(a_tuple[0], a_tuple[1])
+            return Vector(a_tuple[0], a_tuple[1], a_tuple[2])
+
+    @staticmethod
+    def polar(angle, radius=1.0):
+        return Vector(math.cos(angle)*radius, math.sin(angle)*radius)

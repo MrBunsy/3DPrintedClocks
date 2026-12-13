@@ -140,7 +140,7 @@ def diamond_hand(base_r, hand_width, length, thick, hollow_diamond=False, diamon
 
     diamond_r = hand_width * 0.2
 
-    diamond_outline = get_diamond_outline(diamond_width, hand_width, diamond_r, vertical_diamond_r=hand_width/2, top_taper_dir=hand_end_line.dir)
+    diamond_outline = get_diamond_outline(diamond_width, hand_width, diamond_r, vertical_diamond_r=hand_width/2, top_taper_dir=hand_end_line.dir.as_tuple())
     diamond = diamond_outline.extrude(thick).translate((0, diamond_y))
 
     # thick_diamond = get_diamond_outline(diamond_width, hand_width, diamond_r, vertical_diamond_r=diamond_r).extrude(1000)

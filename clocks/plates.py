@@ -17,6 +17,8 @@ source, You must where practicable maintain the Source Location visible
 on the external case of the clock or other products you make using this
 source.
 '''
+from __future__ import annotations
+
 # import numpy.linalg.linalg
 
 from .gear_trains import GearLayout2D
@@ -852,7 +854,7 @@ class SimpleWallClockPlates(BasePlates):
             # eh? what was i drinking?
             #TODO
             arbor_distance = (centre_wheel_to_hands_distance / 2)#/math.cos(self.motion_works_angle)
-            self.motion_works_relative_pos = polar(centre_wheel_to_hands_angle + math.pi + self.motion_works_angle, arbor_distance)
+            self.motion_works_relative_pos = Vector.polar(centre_wheel_to_hands_angle + math.pi + self.motion_works_angle, arbor_distance)
 
 
 
@@ -933,8 +935,8 @@ class SimpleWallClockPlates(BasePlates):
             '''
             already calculated motion_works_relative_pos, which is relative to the hands_position
             '''
-            self.motion_works_pos = np_to_set(np.add(self.hands_position, self.motion_works_relative_pos))
-            self.time_setter_relative_pos = np_to_set(np.subtract(self.bearing_positions[self.going_train.powered_wheels][:2], self.hands_position))
+            self.motion_works_pos = self.hands_position.add(self.motion_works_relative_pos)
+            self.time_setter_relative_pos = self.bearing_positions[self.going_train.powered_wheels].two_d().subtract(self.hands_position)
         #TODO if this is ever brought back, which is unlikely
         # elif gear_train_layout == GearTrainLayout.ROUND:
         #     # place the motion works on the same circle as the rest of the bearings
@@ -957,9 +959,9 @@ class SimpleWallClockPlates(BasePlates):
         #TODO option to put motion works in direction of a specific arbor?
         else:
             # motion works is directly below the minute rod by default, or whatever angle has been set
-            self.motion_works_relative_pos = polar(self.motion_works_angle, motion_works_distance)
+            self.motion_works_relative_pos = Vector.polar(self.motion_works_angle, motion_works_distance)
 
-        self.motion_works_pos = np_to_set(np.add(self.hands_position, self.motion_works_relative_pos))
+        self.motion_works_pos = self.hands_position.add(self.motion_works_relative_pos)
 
         if self.motion_works is not None:
 
@@ -969,12 +971,15 @@ class SimpleWallClockPlates(BasePlates):
             # print("friction_clip_distance", friction_clip_distance)
             #HACK for retrofitted print to clock 28
             # friction_clip_distance = 30.998806423611125
-            self.cannon_pinion_friction_clip_pos = np_to_set(np.add(self.hands_position, np.multiply(friction_clip_dir, friction_clip_distance)))
+            # self.cannon_pinion_friction_clip_pos = np_to_set(np.add(self.hands_position, np.multiply(friction_clip_dir, friction_clip_distance)))
+            self.cannon_pinion_friction_clip_pos = self.hands_position.add(friction_clip_dir.multiply(friction_clip_distance))
             screw_distance = math.sqrt(2*(self.plate_width / 5)**2)
             friction_clip_angle = math.atan2(friction_clip_dir[1], friction_clip_dir[0])
             self.cannon_pinion_friction_clip_fixings_pos = [
-                np_to_set(np.add(self.cannon_pinion_friction_clip_pos, polar(friction_clip_angle+math.pi*3/4, screw_distance))),#(-self.plate_width / 5, -self.plate_width /  5)
-                np_to_set(np.add(self.cannon_pinion_friction_clip_pos, polar(friction_clip_angle-math.pi/4, screw_distance)))
+                # np_to_set(np.add(self.cannon_pinion_friction_clip_pos, polar(friction_clip_angle+math.pi*3/4, screw_distance))),#(-self.plate_width / 5, -self.plate_width /  5)
+                # np_to_set(np.add(self.cannon_pinion_friction_clip_pos, polar(friction_clip_angle-math.pi/4, screw_distance)))
+                self.cannon_pinion_friction_clip_pos.add(Vector.polar(friction_clip_angle + math.pi * 3 / 4, screw_distance)),  # (-self.plate_width / 5, -self.plate_width /  5)
+                self.cannon_pinion_friction_clip_pos.add(Vector.polar(friction_clip_angle - math.pi / 4, screw_distance))
             ]
             self.motion_works_holder_thick = 4
             #if true then the only screws holding it in palce are the screws which also hold the friction clip
@@ -985,8 +990,8 @@ class SimpleWallClockPlates(BasePlates):
         #TODO calculate so it's always just big enough?
         self.motion_works_holder_length = 30
         self.motion_works_holder_wide = self.plate_width
-        self.motion_works_fixings_relative_pos = [(-self.plate_width / 4, self.motion_works_holder_length / 2) ,
-                                                  (self.plate_width / 4, -(self.motion_works_holder_length / 2))]
+        self.motion_works_fixings_relative_pos = [Vector(-self.plate_width / 4, self.motion_works_holder_length / 2) ,
+                                                  Vector(self.plate_width / 4, -(self.motion_works_holder_length / 2))]
 
         if self.motion_works is not None:
             self.top_of_hands_z = self.motion_works.get_cannon_pinion_effective_height() + TWO_HALF_M3S_AND_SPRING_WASHER_HEIGHT
@@ -1045,7 +1050,7 @@ class SimpleWallClockPlates(BasePlates):
 
 
             if self.has_seconds_hand():
-                second_hand_relative_pos = np_to_set(np.subtract(self.get_seconds_hand_position(), self.hands_position))
+                second_hand_relative_pos = self.get_seconds_hand_position().subtract(self.hands_position)
 
                 if self.centred_second_hand:
                     # second_hand_mini_dial_d = -1
@@ -1126,9 +1131,9 @@ class SimpleWallClockPlates(BasePlates):
     def get_friction_clip_direction(self):
         line = Line(self.motion_works_relative_pos, another_point=(0,0))
         return line.dir
-        return np.multiply(self.motion_works_relative_pos, -1/np.linalg.norm(self.motion_works_relative_pos))
+        # return np.multiply(self.motion_works_relative_pos, -1/np.linalg.norm(self.motion_works_relative_pos))
     def get_hands_position(self):
-        hands_pos = self.bearing_positions[self.going_train.powered_wheels][:2]
+        hands_pos = self.bearing_positions[self.going_train.powered_wheels].two_d()#[:2]
 
         if self.centred_second_hand:
 
@@ -1136,7 +1141,7 @@ class SimpleWallClockPlates(BasePlates):
             if self.going_train.has_second_hand_on_last_wheel():
                 seconds_arbor = -3
 
-            hands_pos = [self.bearing_positions[seconds_arbor][0], self.bearing_positions[seconds_arbor][1]]
+            hands_pos = self.bearing_positions[seconds_arbor].two_d()
         return hands_pos
 
     def get_motion_works_minute_wheel_screw_length(self):
@@ -1467,7 +1472,7 @@ class SimpleWallClockPlates(BasePlates):
                 # the wheel with a power source
                 # assuming this is at the very back of the clock
                 # note - this is true when chain *is* at the back, when the chain is at the front the bearingPositions will be relative, not absolute
-                pos = [positions_2d[0][0], positions_2d[0][1], 0]
+                pos = Vector(positions_2d[0][0], positions_2d[0][1], 0)
                 self.bearing_positions.append(pos)
                 # note - this is the chain wheel, which has the wheel at the back, but only pretends to have the pinion at the back for calculating the direction of the rest of the train
                 driving_z = self.going_train.get_arbor_with_conventional_naming(i).get_wheel_centre_z()
@@ -1505,7 +1510,7 @@ class SimpleWallClockPlates(BasePlates):
                     #     arbor_thick += arbor.get_wheel_side_extra_thickness()
                     self.arbor_thicknesses.append(arbor_thick)
 
-                pos = [positions_2d[i][0], positions_2d[i][1], base_z]
+                pos = Vector(positions_2d[i][0], positions_2d[i][1], base_z)
 
                 self.bearing_positions.append(pos)
 
@@ -1628,16 +1633,16 @@ class SimpleWallClockPlates(BasePlates):
             #sort of true, the bulk of the front plate is printed face down
             return self.split_detailed_plate
 
-    def get_seconds_hand_position(self):
+    def get_seconds_hand_position(self) -> Vector|None:
         if self.centred_second_hand:
-            return self.hands_position.copy()
+            return self.hands_position.clone()
 
         if self.going_train.has_seconds_hand_on_escape_wheel():
-            return self.bearing_positions[-2][:2]
+            return self.bearing_positions[-2].two_d()
 
         if self.going_train.has_second_hand_on_last_wheel():
             #wheel before the escape wheel
-            return self.bearing_positions[-3][:2]
+            return self.bearing_positions[-3].two_d()
         return None
 
     def has_seconds_hand(self):
@@ -2909,7 +2914,7 @@ class SimpleWallClockPlates(BasePlates):
 
         clockwise = True
         for pillar_pos in pillar_positions:
-            standoff = standoff.union(self.get_standoff_pillar(left=clockwise).translate(pillar_pos).translate((0, 0, plate_thick - self.back_plate_from_wall)))
+            standoff = standoff.union(self.get_standoff_pillar(left=clockwise).translate(Vector.safe_as_tuple(pillar_pos)).translate((0, 0, plate_thick - self.back_plate_from_wall)))
             clockwise = not clockwise
 
         return standoff
@@ -3261,7 +3266,7 @@ class SimpleWallClockPlates(BasePlates):
         if self.plaque is not None:
             for relative_pos in self.plaque.get_screw_positions():
                 pos = rotate_vector(relative_pos, (0, 0, 1), self.plaque_angle)
-                pos = np_to_set(np.add(self.plaque_pos, pos))
+                pos = np_to_set(np.add(Vector.safe_as_tuple(self.plaque_pos), pos))
                 plate = plate.cut(self.plaque.screws.get_cutter().translate((pos[0], pos[1], - self.plaque.thick)))
 
         else:
@@ -3304,7 +3309,7 @@ class SimpleWallClockPlates(BasePlates):
             # hole for screw to hold motion works arbour
             if not self.need_motion_works_holder and cut_holes:
                 #this segfaults - if there isn't anything to cut through?
-                plate = plate.cut(self.motion_works_screws.get_cutter(self_tapping=True).translate(self.motion_works_pos))
+                plate = plate.cut(self.motion_works_screws.get_cutter(self_tapping=True).translate(self.motion_works_pos.as_tuple()))
         return plate
 
     def front_plate_additions(self, plate, plate_thick=-1, moon=False):
@@ -3363,7 +3368,7 @@ class SimpleWallClockPlates(BasePlates):
 
 
             for pos in self.dial_fixing_positions:
-                plate = plate.cut(self.dial.fixing_screws.get_cutter(loose=True, with_bridging=True, layer_thick=self.layer_thick).translate(pos))
+                plate = plate.cut(self.dial.fixing_screws.get_cutter(loose=True, with_bridging=True, layer_thick=self.layer_thick).translate(Vector.safe_as_tuple(pos)))
 
         if self.moon_complication is not None and moon:
 
@@ -3519,10 +3524,10 @@ class SimpleWallClockPlates(BasePlates):
         if self.dial is None:
             return False
 
-        key_pos = self.bearing_positions[0][:2]
+        key_pos = self.bearing_positions[0].two_d()
         dial_centre = self.hands_position
 
-        distance = np.linalg.norm(np.subtract(dial_centre, key_pos))
+        distance = dial_centre.subtract(key_pos).length()
 
         return distance < self.dial.outside_d/2
 
@@ -3664,9 +3669,9 @@ class SimpleWallClockPlates(BasePlates):
         if self.pillars_separate:
             pillars = cq.Workplane("XY")
             for bottom_pillar_pos in self.bottom_pillar_positions:
-                pillars = pillars.add(self.get_pillar(top=False).translate(bottom_pillar_pos).translate((0, 0, self.get_plate_thick(back=True))))
+                pillars = pillars.add(self.get_pillar(top=False).translate(Vector.safe_as_tuple(bottom_pillar_pos)).translate((0, 0, self.get_plate_thick(back=True))))
             for top_pillar_pos in self.top_pillar_positions:
-                pillars = pillars.add(self.get_pillar(top=True).translate(top_pillar_pos).translate((0, 0, self.get_plate_thick(back=True))))
+                pillars = pillars.add(self.get_pillar(top=True).translate(Vector.safe_as_tuple(top_pillar_pos)).translate((0, 0, self.get_plate_thick(back=True))))
             shapes["pillars"] = pillars
 
         escape_wheel_holder = self.get_front_escape_wheel_holder()
@@ -3826,6 +3831,12 @@ class SimpleWallClockPlates(BasePlates):
             if self.standoff_pillars_separate:
                 for left in [True, False]:
                     for top in [True, False]:
+                        if top:
+                            if not left and self.top_pillars == 1:
+                                continue
+                        else:
+                            if not left and self.bottom_pillars == 1:
+                                continue
                         pillar_name = "back_pillar_{}_{}".format("left" if left else "right", "top" if top else "bottom")
                         parts.append(BillOfMaterials.PrintedPart(pillar_name, self.get_standoff_pillar(top=top, left=left), tolerance=0.05,
                                                                  purpose="Link between back plate and wall fixings",
@@ -4799,7 +4810,7 @@ class RoundClockPlates(SimpleWallClockPlates):
         else:
             anchor_distance = self.radius
             anchor_holder_arc_angle = self.plate_width*2/self.radius
-        self.escapement_holder_fixing_points = [np_to_set(np.add(self.hands_position, polar(math.pi / 2 + i * anchor_holder_arc_angle / 2, anchor_distance))) for i in [-1, 1]]
+        self.escapement_holder_fixing_points = [self.hands_position.add(Vector.polar(math.pi / 2 + i * anchor_holder_arc_angle / 2, anchor_distance)) for i in [-1, 1]]
 
         self.power_arbor_extra_radius = 0
 
@@ -4829,13 +4840,13 @@ class RoundClockPlates(SimpleWallClockPlates):
             if self.gear_train_layout == GearTrainLayout.COMPACT and not self.escapement_on_front and self.no_upper_wheel_in_centre:
                 #line up dial supports with the little arms
                 for i in range(2):
-                    bearing_relative_pos = np_to_set(np.subtract(self.bearing_positions[-3 + i][:2], self.hands_position))
+                    bearing_relative_pos = self.bearing_positions[-3 + i].two_d().subtract(self.hands_position)
                     bearing_angle = math.atan2(bearing_relative_pos[1], bearing_relative_pos[0])
                     angles[i] = bearing_angle
 
-            dial_fixings_relative_to_dial = [polar(angle, self.radius) for angle in angles]
+            dial_fixings_relative_to_dial = [Vector.polar(angle, self.radius) for angle in angles]
 
-            self.dial_fixing_positions = [np_to_set(np.add(pos, self.hands_position)) for pos in dial_fixings_relative_to_dial]
+            self.dial_fixing_positions = [pos.add(self.hands_position) for pos in dial_fixings_relative_to_dial]
 
             # array of arrays because we only want one screw per pillar here
             #invert x because dial is constructed upside down
@@ -4925,7 +4936,7 @@ class RoundClockPlates(SimpleWallClockPlates):
         long_space_length = self.radius
         long_line_length = long_space_length - arm_wide
         text_height = arm_wide * 0.9
-        long_centre = np_to_set(np.add(long_line.start, np.multiply(long_line.dir, long_space_length / 2)))
+        long_centre = long_line.start.add(long_line.dir.multiply(long_space_length / 2))
         long_angle = long_line.get_angle()
         if long_line_length < 0 or text_height < 0:
             raise ValueError(f"Negative values for calculating size of text: long_line_length: {long_line_length}, text_height:{text_height}")
@@ -5142,14 +5153,14 @@ class RoundClockPlates(SimpleWallClockPlates):
                     # left_pillar_pos = furthest_pos
                     line_to_escape_wheel = Line(self.hands_position, another_point=escape_wheel_pos)
                     start_angle = line_to_escape_wheel.get_angle()
-                    potential_pos =  np_to_set(np.add(self.hands_position, polar(start_angle, self.radius)))#line_to_escape_wheel.intersection_with_circle(self.hands_position,self.radius, line_length=self.radius*2)[0]
+                    potential_pos =  self.hands_position.add(Vector.polar(start_angle, self.radius))#line_to_escape_wheel.intersection_with_circle(self.hands_position,self.radius, line_length=self.radius*2)[0]
                     tries = 1
                     #try and put the pillar just below the escape wheel. brute force approach. probably should maths it.
                     # start_angle = line_to_escape_wheel.get_angle()
                     angle_direction = +1 if potential_pos[0] < 0 else -1
                     while (self.clashes_with_wheel(potential_pos, self.pillar_r) or self.clashes_with_wheel((-potential_pos[0], potential_pos[1]), self.pillar_r)) and tries < 100:
                         test_angle = start_angle + tries*angle_direction*math.pi*0.02
-                        potential_pos = np_to_set(np.add(self.hands_position, polar(test_angle, self.radius)))
+                        potential_pos = self.hands_position.add(Vector.polar(test_angle, self.radius))
                         tries += 1
 
                     left_pillar_pos = potential_pos
@@ -5187,7 +5198,7 @@ class RoundClockPlates(SimpleWallClockPlates):
         # top_total_length = bottom_total_length + self.get_front_anchor_bearing_holder_total_length()
         bottom_total_length = top_total_length = 1000
         for pillar in self.all_pillar_positions:
-            pillar_cutter = cq.Workplane("XY").circle(self.fixing_screws.get_rod_cutter_r(layer_thick=self.layer_thick, loose=True)).extrude(top_total_length).translate(pillar).translate((0,0,-top_total_length/2))
+            pillar_cutter = cq.Workplane("XY").circle(self.fixing_screws.get_rod_cutter_r(layer_thick=self.layer_thick, loose=True)).extrude(top_total_length).translate(Vector.safe_as_tuple(pillar)).translate((0,0,-top_total_length/2))
             cutter = cutter.add(pillar_cutter)
 
         # for screw_pos in self.anchor_holder_fixing_points:
@@ -5287,7 +5298,7 @@ class RoundClockPlates(SimpleWallClockPlates):
         # plate = cq.Workplane("XY").moveTo(self.hands_position[0], self.hands_position[1]).circle(self.radius+main_arm_wide/2).circle(self.radius-main_arm_wide/2).extrude(plate_thick)
 
         if self.fully_round:
-            plate = cq.Workplane("XY").circle(self.radius + main_arm_wide/2).circle(self.radius - main_arm_wide/2).extrude(plate_thick).translate(self.hands_position)
+            plate = cq.Workplane("XY").circle(self.radius + main_arm_wide/2).circle(self.radius - main_arm_wide/2).extrude(plate_thick).translate(self.hands_position.as_tuple())
 
             if not self.fewer_arms:
                 #horizontal arm to add extra support to the great wheel
@@ -5298,8 +5309,8 @@ class RoundClockPlates(SimpleWallClockPlates):
                 if bottom_of_arm_y - top_of_circle_y < 4:
                     extra_width_at_bottom=5
 
-                bottom_arm = cq.Workplane("XY").rect(self.radius * 2, self.bottom_arm_wide + extra_width_at_bottom).extrude(plate_thick).translate(self.bearing_positions[0][:2]).translate((0,-extra_width_at_bottom))
-                plate = plate.union(bottom_arm.intersect(cq.Workplane("XY").circle(self.radius + main_arm_wide/2).extrude(plate_thick).translate(self.hands_position)))
+                bottom_arm = cq.Workplane("XY").rect(self.radius * 2, self.bottom_arm_wide + extra_width_at_bottom).extrude(plate_thick).translate(self.bearing_positions[0].two_d().as_tuple()).translate((0, -extra_width_at_bottom))
+                plate = plate.union(bottom_arm.intersect(cq.Workplane("XY").circle(self.radius + main_arm_wide/2).extrude(plate_thick).translate(self.hands_position.as_tuple())))
             else:
                 #two angled arms
                 angles = [-math.pi/4, -math.pi*3/4]
@@ -5314,7 +5325,7 @@ class RoundClockPlates(SimpleWallClockPlates):
             plate = plate.union(get_stroke_line([(self.radius,centre[1]), self.bottom_pillar_positions[1], self.bottom_pillar_positions[0], [-self.radius,centre[1]]], thick=plate_thick, wide=medium_arm_wide))
 
             #beef up bottom arm
-            plate = plate.union(cq.Workplane("XY").rect(self.radius*2, self.bottom_arm_wide).extrude(plate_thick).translate(self.bearing_positions[0][:2]))
+            plate = plate.union(cq.Workplane("XY").rect(self.radius*2, self.bottom_arm_wide).extrude(plate_thick).translate(self.bearing_positions[0].two_d().as_tuple()))
 
         #vertical link
         # plate = plate.union(cq.Workplane("XY").rect(medium_arm_wide, self.radius*2).extrude(plate_thick))
@@ -5343,7 +5354,7 @@ class RoundClockPlates(SimpleWallClockPlates):
                 #fixed rods
                 bearing_r = MachineScrew(self.arbors_for_plate[i].arbor.arbor_d, countersunk=True).get_head_diameter()/2
 
-            bearing_distance = get_distance_between_two_points(centre, bearing_pos[:2]) - bearing_r
+            bearing_distance = get_distance_between_two_points(centre, bearing_pos.two_d().as_tuple()) - bearing_r
             if self.radius - self.pillar_r < bearing_distance < self.radius + self.pillar_r:
                 #this bearing will be in the outer circle
                 continue
@@ -5352,16 +5363,16 @@ class RoundClockPlates(SimpleWallClockPlates):
                 #don't need a bit of plate to support just a hole for the anchor
                 continue
 
-            line = Line(centre, another_point=bearing_pos[:2])
-            end = np_to_set(np.add(polar(line.get_angle(), self.radius), centre))
+            line = Line(centre, another_point=bearing_pos.two_d())
+            end = Vector.polar(line.get_angle(), self.radius).add(centre)
 
             if i == 0 and self.fewer_arms:
                 #don't need to extend this all the way to teh edge, we've got two angled arms supporting the great wheel
-                end = bearing_pos[:2]
+                end = bearing_pos.two_d()
 
             if bearing_distance > self.radius:
                 #extends out of the circle
-                end = bearing_pos[:2]
+                end = bearing_pos.two_d()
 
             bearing_in_plate_space = self.plate_width - bearing_r*2
             bearing_from_radius = abs(get_distance_between_two_points(bearing_pos[:2], centre) - self.radius)
@@ -5371,7 +5382,7 @@ class RoundClockPlates(SimpleWallClockPlates):
                     continue
                 if  not self.escapement_on_front and bearing_from_radius > bearing_in_plate_space:
                     #the anchor needs something to support it on the front plate
-                    line = Line(centre, another_point=bearing_pos[:2])
+                    line = Line(centre, another_point=bearing_pos.two_d())
                     end = tuple(np.add(centre, np.multiply(line.dir, self.radius)))
 
             #few cases where things might extend outside teh circle

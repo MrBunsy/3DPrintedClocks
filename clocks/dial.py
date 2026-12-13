@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import cadquery as cq
 from pathlib import Path
 from cadquery import exporters
@@ -1580,7 +1582,8 @@ class Dial:
                 self.dial_width = self.outside_d * 0.1
 
         # when the second hand is here relative to the centre of the main hands
-        self.second_hand_relative_pos = second_hand_relative_pos
+        #TODO switch to use new vectors at some point
+        self.second_hand_relative_pos = Vector.safe_as_tuple(second_hand_relative_pos)
         if self.support_d > self.dial_width:
             self.dial_width = self.support_d
 
@@ -2512,18 +2515,26 @@ class CuckooFront:
     '''
     Not a dial, but the front of a cuckoo clock
     '''
-    def __init__(self, width=120, height=160, hands_from_bottom=0.5, dial_diameter=50):
+    def __init__(self, width=120, height=160, dial_pos: Vector|None=None, dial_diameter=50, keyhole_positions: List(Vector)|None=None, keyhole_diameter=30):
         self.width = width
         self.height = height
-        self.hands_from_bottom = hands_from_bottom
         self.dial_diameter = dial_diameter
-        self.dial_pos = Vector(0, -self.height*0.15)
+        self.dial_pos = dial_pos
+        if self.dial_pos is None:
+            self.dial_pos = Vector(0, 0)
         self.dial_hole_diameter = 20
+
+        self.keyhole_positions=keyhole_positions
+        if self.keyhole_positions is None:
+            self.keyhole_positions = []
+
+        self.keyhole_diameter = keyhole_diameter
 
         self.top_triangle_height = self.height*0.2
         self.thick = 5
         self.dial_recess_thick = 1
         self.edges_thick = 1
+        self.corner_thick = self.edges_thick*2
         self.edges_wide = self.width*0.1
         self.edges_edge_wide = self.edges_wide*0.25
 
@@ -2541,15 +2552,28 @@ class CuckooFront:
         front = basic_shape.cut(cq.Workplane("XY").moveTo(self.dial_pos.x, self.dial_pos.y).circle(self.dial_hole_diameter/2).extrude(self.thick))
         front = front.cut(cq.Workplane("XY").moveTo(self.dial_pos.x, self.dial_pos.y).circle(self.dial_diameter/2).extrude(self.dial_recess_thick).translate((0,0,self.thick-self.dial_recess_thick)))
 
+        edge_corners = [
+            # bottom left
+            Vector(-self.width / 2, -self.height / 2),
+            # top left
+            Vector(-self.width / 2, self.height / 2),
+            # tippity top
+            Vector(0, self.height / 2 + self.top_triangle_height),
+            # top right
+            Vector(self.width / 2, self.height / 2),
+            # bottom right
+            Vector(self.width / 2 , -self.height / 2),
+        ]
+
         corners = [
             #bottom left
             Vector(-self.width/2+self.edges_wide/2, -self.height/2 + self.edges_wide/2),
             # top left
-            Vector(-self.width/2+self.edges_wide/2, self.height/2 - self.edges_wide/2),
+            get_corner_centre_for_line(edge_corners[0:3], self.edges_wide, acute_angle_side=False),
             # tippity top
-            Vector(0, self.height / 2 + self.top_triangle_height - self.edges_wide / 2),
+            get_corner_centre_for_line(edge_corners[1:4], self.edges_wide, acute_angle_side=False),
             # top right
-            Vector(self.width / 2 - self.edges_wide / 2, self.height / 2 - self.edges_wide / 2),
+            get_corner_centre_for_line(edge_corners[2:5], self.edges_wide, acute_angle_side=False),
             # bottom right
             Vector(self.width / 2 - self.edges_wide / 2, -self.height / 2 + self.edges_wide / 2),
 
@@ -2575,23 +2599,57 @@ class CuckooFront:
         #         (0, 0, self.thick)))
         edges = get_stroke_line(corners,wide=self.edges_wide, thick=self.thick + self.edges_thick, style=StrokeStyle.SQUARE, loop=True)
 
-        front = front.union(edges)#.union(corners)
+        edges = edges.cut(get_stroke_line(corners,wide=self.edges_wide-self.edges_edge_wide*2, thick=self.edges_thick, style=StrokeStyle.SQUARE, loop=True).translate((0,0,self.thick)))
+
+
+
+        corners_shape = cq.Workplane("XY")
+
+        #fill in the corners in a way which should have sqaures at the bottom and polygons at hte top
+        corner_distance = self.edges_wide/2
+        for corner in range(len(corners)):
+            prev = corners[corner]
+            current = corners[(corner+1)%len(corners)]
+            next = corners[(corner + 2) % len(corners)]
+
+            back = prev.subtract(current).unit()
+            forward = next.subtract(current).unit()
+
+            next_centre = current.add(forward.multiply(corner_distance))
+            prev_centre = current.add(back.multiply(corner_distance))
+
+            corners_shape = corners_shape.union(get_stroke_line([prev_centre, current, next_centre], wide=self.edges_wide, thick=self.thick + self.corner_thick, style=StrokeStyle.BUTT))
+            corners_shape = corners_shape.cut(cq.Workplane("XY").moveTo(current.x, current.y).circle(self.edges_wide/2 - self.edges_edge_wide).extrude(self.corner_thick-self.edges_thick).translate((0,0,self.thick + self.edges_thick)))
 
         channels_cutter = cq.Workplane("XY")
 
         channels_total = 6
 
         channel_wide = (self.width - self.edges_wide*2) / (channels_total*2)
-        channel_deep = self.edges_thick
+        channel_deep = channel_wide*0.45#self.edges_thick
+
+        if channel_deep > self.thick - 1:
+            channel_deep = self.thick - 1
 
         for channel_index in range(channels_total):
             x = self.edges_wide-self.width/2 + channel_wide*channel_index*2 + channel_wide
-            channel = cq.Workplane("XY").moveTo(x, self.dial_pos.y + self.height/2).rect(channel_wide, self.height).extrude(channel_wide)
+            # y = self.dial_pos.y + self.height/2
+            channel = cq.Workplane("XY").moveTo(x, 0).rect(channel_wide, self.height + self.top_triangle_height*2).extrude(channel_wide)
 
-            channel = channel.edges("<Z").fillet(channel_wide*0.2)
+            channel = channel.edges("<Z").fillet(channel_deep)
 
             channels_cutter.add(channel)
-        # front = front.cut(channels_cutter.translate((0,0,self.thick - channel_deep)))
+
+        channels_cutter = channels_cutter.translate((0,0,self.thick - channel_deep))
+
+        #attempt to not chop just a chunk out of a channel
+        channel_dial_gap_diameter = self.dial_diameter + self.dial_diameter % (channel_wide*2) - channel_wide/2
+        channels_cutter = channels_cutter.cut(cq.Workplane("XY").moveTo(self.dial_pos.x, self.dial_pos.y).circle(channel_dial_gap_diameter/2).extrude(self.thick))
+
+        front = front.cut(channels_cutter)
+
+        front = front.union(edges)  # .union(corners)
+        front = front.union(corners_shape)
 
         # return channels_cutter
 

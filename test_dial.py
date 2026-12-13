@@ -65,22 +65,23 @@ dial_diameter=205
 
 
 dial_diameter=62
-# cuckoo_dial, cuckoo_dial_numbers, cuckoo_dial_black = cuckoo_dial(diameter=dial_diameter)
 
 
 
 
 
-# cuckoo_front = CuckooFront(dial_diameter=dial_diameter)
+
+cuckoo_front = CuckooFront(dial_diameter=dial_diameter)
+
+show_object(cuckoo_front.get_front().translate(cuckoo_front.dial_pos.multiply(-1).as_tuple()), options={"color": Colour.DARK_BROWN}, name="cuckoo Front")
+
+cuckoo_dial, cuckoo_dial_numbers, cuckoo_dial_black = cuckoo_dial(diameter=dial_diameter)
+z = cuckoo_front.thick-cuckoo_front.dial_recess_thick
+show_object(cuckoo_dial.translate((0,0,z)), options={"color": Colour.BROWN}, name="Dial Base")
+show_object(cuckoo_dial_numbers.translate((0,0,z)), options={"color": Colour.WHITE}, name="Dial Digits")
+show_object(cuckoo_dial_black.translate((0,0,z)), options={"color": Colour.BLACK}, name="Dial Black")
+
+
+# points = [Vector(-10,0), Vector(0,30), Vector(15,0)]
 #
-# show_object(cuckoo_front.get_front().translate(cuckoo_front.dial_pos.multiply(-1).as_set()), options={"color": Colour.DARK_BROWN}, name="cuckoo Front")
-
-# z = cuckoo_front.thick-cuckoo_front.dial_recess_thick
-# show_object(cuckoo_dial.translate((0,0,z)), options={"color": Colour.BROWN}, name="Dial Base")
-# show_object(cuckoo_dial_numbers.translate((0,0,z)), options={"color": Colour.WHITE}, name="Dial Digits")
-# show_object(cuckoo_dial_black.translate((0,0,z)), options={"color": Colour.BLACK}, name="Dial Black")
-
-
-points = [Vector(-10,0), Vector(0,30), Vector(15,0)]
-
-show_object(get_stroke_line(points, 5, 1, style=StrokeStyle.SQUARE, loop=True))
+# show_object(get_stroke_line(points, 5, 1, style=StrokeStyle.SQUARE, loop=True))

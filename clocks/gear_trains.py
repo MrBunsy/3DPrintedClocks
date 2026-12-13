@@ -813,15 +813,15 @@ class GoingTrain(GearTrainBase):
             print("chosen powered wheels: ", self.chain_wheel_ratios)
             print("")
 
-    def set_powered_wheel_ratios(self, pinionPairs):
+    def set_powered_wheel_ratios(self, pinion_pairs):
         '''
         Instead of autogenerating, manually configure ratios
         '''
-        if type(pinionPairs[0]) == int:
+        if type(pinion_pairs[0]) == int:
             # backwards compatibility with old clocks that assumed only one chain wheel was supported
-            self.chain_wheel_ratios = [pinionPairs]
+            self.chain_wheel_ratios = [pinion_pairs]
         else:
-            self.chain_wheel_ratios = pinionPairs
+            self.chain_wheel_ratios = pinion_pairs
 
     def is_weight_on_the_right(self):
         '''
@@ -1056,7 +1056,7 @@ class GoingTrain(GearTrainBase):
 
         # make the escape wheel as large as possible, by default
         escape_wheel_by_arbor_extension = arbor_infos[-2]["pinion_at_front"] == arbor_infos[-3]["pinion_at_front"]
-        if escape_wheel_by_arbor_extension or arbor_infos[self.total_wheels - 1]["pinion_extension"] > 0:
+        if escape_wheel_by_arbor_extension or ("pinion_extension" in arbor_infos[self.total_wheels - 1] and arbor_infos[self.total_wheels - 1]["pinion_extension"] > 0):
             # assume if a pinion extension has been added that the escape wheel doesn't clash with pinion.
             # avoid previous arbour extension (BODGE - this has no knowledge of how thick that is)
             escape_wheel_diameter = (pairs[len(pairs) - 1].centre_distance - arbor_infos[-2]["rod_diameter"] - 2) * 2

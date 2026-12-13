@@ -208,6 +208,7 @@ class AnchorEscapement:
     def calc_geometry(self):
         '''
         calculate all the relevant maths for dimensions
+        TODO use vectors for any future changes
         '''
         self.anchor_centre = (0, self.anchor_centre_distance)
         self.wheel_centre = (0, 0)
@@ -216,9 +217,9 @@ class AnchorEscapement:
         if self.type == EscapementType.RECOIL:
             arm_thick*=1.5
         # aprox
-        midEntryPalet = polar(math.pi + self.wheel_angle / 2, self.radius)
-        armLength = np.linalg.norm(np.subtract(midEntryPalet, self.anchor_centre))
-        armThickAngle = arm_thick / armLength
+        mid_entry_palet = polar(math.pi + self.wheel_angle / 2, self.radius)
+        arm_length = Vector.from_tuple(mid_entry_palet).subtract(Vector.from_tuple(self.anchor_centre)).length()
+        arm_thick_angle = arm_thick / arm_length
 
         # angle of the arms holding the pallets - doesn't affect performance of escapement unless arc is really large (and then the arms crash into the teeth). I think...
         deadbeat_angle = self.run  # math.pi*0.05

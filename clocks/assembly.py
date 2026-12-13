@@ -61,8 +61,8 @@ class Assembly:
             self.specific_instructions = []
 
         if self.plaque is not None:
-            self.plaque_shape = self.plaque.get_plaque().rotate((0,0,0), (0,0,1), rad_to_deg(plates.plaque_angle)).translate(plates.plaque_pos).translate((0,0,-self.plaque.thick))
-            self.plaque_text_shape = self.plaque.get_text().rotate((0,0,0),(1,0,0),180).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(plates.plaque_angle)).translate(plates.plaque_pos)
+            self.plaque_shape = self.plaque.get_plaque().rotate((0,0,0), (0,0,1), rad_to_deg(plates.plaque_angle)).translate(plates.plaque_pos.as_tuple()).translate((0, 0, -self.plaque.thick))
+            self.plaque_text_shape = self.plaque.get_text().rotate((0,0,0),(1,0,0),180).rotate((0, 0, 0), (0, 0, 1), rad_to_deg(plates.plaque_angle)).translate(plates.plaque_pos.as_tuple())
             if plates.plaque_pos[0] > 0:
                 #rotate upright
                 self.plaque_text_shape = self.plaque_text_shape.rotate((plates.plaque_pos[0], plates.plaque_pos[1], 0), (plates.plaque_pos[0], plates.plaque_pos[1], 1),180)
@@ -95,7 +95,7 @@ class Assembly:
         self.minute_hand_z = self.front_of_clock_z + self.motion_works_z_offset + self.motion_works.get_cannon_pinion_total_height() - self.hands.thick
         if self.plates.has_seconds_hand():
             self.second_hand_pos = self.plates.get_seconds_hand_position()
-            self.second_hand_pos.append(self.front_of_clock_z + self.hands.second_fixing_thick)
+            self.second_hand_pos.z=self.front_of_clock_z + self.hands.second_fixing_thick
 
         # in 3D for where to move the hand model
         self.hands_assembly_pos = (self.plates.hands_position[0], self.plates.hands_position[1], self.minute_hand_z - self.motion_works.hour_hand_slot_height)
@@ -106,15 +106,15 @@ class Assembly:
 
         if self.plates.dial is not None:
             if self.plates.has_seconds_hand():
-                self.second_hand_pos[2] = self.front_of_clock_z + self.plates.dial.support_length + self.plates.dial.thick + self.plates.endshake / 2 + 0.5
+                self.second_hand_pos.z = self.front_of_clock_z + self.plates.dial.support_length + self.plates.dial.thick + self.plates.endshake / 2 + 0.5
 
             #position of the front centre of the dial
             self.dial_pos = (self.plates.hands_position[0], self.plates.hands_position[1], self.plates.dial_z + self.dial.thick + self.front_of_clock_z)
             #for eyes
             self.wire_to_arbor_fixer_pos = (self.plates.bearing_positions[-1][0], self.plates.bearing_positions[-1][1], self.front_of_clock_z + self.plates.endshake + 1)
         if self.plates.centred_second_hand:
-            self.second_hand_pos = self.plates.hands_position.copy()
-            self.second_hand_pos.append(self.minute_hand_z - self.motion_works.hour_hand_slot_height)# + self.hands.thick + self.hands.secondFixing_thick)
+            self.second_hand_pos = self.plates.hands_position.clone()
+            self.second_hand_pos.z=self.minute_hand_z - self.motion_works.hour_hand_slot_height# + self.hands.thick + self.hands.secondFixing_thick)
         if self.plates.pendulum_at_front:
 
             pendulumRodCentreZ = self.plates.get_plate_thick(back=True) + self.plates.get_plate_thick(back=False) + self.plates.plate_distance + self.plates.pendulum_sticks_out
@@ -923,7 +923,7 @@ Thread an M{hand_metric_size} dome nut on top and use two spanners to lock this 
             #second hand!! yay
             secondHand = self.hands.get_hand(hand_type=HandType.SECOND).mirror().translate((0, 0, self.hands.thick)).rotate((0, 0, 0), (0, 0, 1), self.secondAngle)
 
-            clock = clock.add(secondHand.translate(self.second_hand_pos))
+            clock = clock.add(secondHand.translate(self.second_hand_pos.as_tuple()))
 
         if with_key:
             if self.key_model is not None:

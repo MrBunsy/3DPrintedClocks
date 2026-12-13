@@ -3373,8 +3373,8 @@ class PocketChainWheel2(WeightPoweredWheel):
 
         filler_centre = start_cylinder_centre_line.intersection(end_cylinder_centre_line)
 
-        end_pos = np.add(end_cylinder_centre_line.start, polar(end_cylinder_centre_line.get_angle(), self.radius * 2))
-        start_pos = np.add(start_cylinder_centre_line.start, polar(start_cylinder_centre_line.get_angle(), self.radius * 2))
+        end_pos = end_cylinder_centre_line.start.add(Vector.polar(end_cylinder_centre_line.get_angle(), self.radius * 2))
+        start_pos = start_cylinder_centre_line.start.add(Vector.polar(start_cylinder_centre_line.get_angle(), self.radius * 2))
         #
         filler = cq.Workplane("XY").moveTo(filler_centre[0], filler_centre[1]).lineTo(start_pos[0], start_pos[1]).lineTo(end_pos[0], end_pos[1]).close().extrude(self.pocket_wide).translate((0,0,-self.pocket_wide/2))
         cutter = cutter.union(filler)
@@ -3560,7 +3560,10 @@ class PocketChainWheel2(WeightPoweredWheel):
         print("Chain wheel screws: {} max length {}mm min length {}mm".format(self.fixing_screws.get_string(), self.get_height(), minScrewLength))
 
     def get_fixing_screw_length(self):
-        max_length = self.ratchet.thick + self.wheel_thick
+        if not self.no_ratchet:
+            max_length = self.ratchet.thick + self.wheel_thick
+        else:
+            max_length = self.wheel_thick
         return self.fixing_screws.get_nearest_length(max_length, allow_longer=False)
 
     def get_rod_radius(self):
@@ -4534,8 +4537,8 @@ class TraditionalRatchet:
 
         line_to_click_end = Line((0,0), another_point=click_end_pos)
 
-        click_end_inner_pos = np_to_set(np.subtract(click_end_pos, np.multiply(line_to_click_end.dir, self.click_wide / 2)))
-        click_end_outer_pos = np_to_set(np.add(click_end_pos, np.multiply(line_to_click_end.dir, self.click_wide / 2)))
+        click_end_inner_pos = np_to_set(np.subtract(click_end_pos, np.multiply(line_to_click_end.dir.as_tuple(), self.click_wide / 2)))
+        click_end_outer_pos = np_to_set(np.add(click_end_pos, np.multiply(line_to_click_end.dir.as_tuple(), self.click_wide / 2)))
 
         click_spring_r = self.click_spring_r
         click_start_outer = polar(self.click_fixing_angle, self.click_fixings_r + self.click_wide / 2)
