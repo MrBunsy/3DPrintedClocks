@@ -1317,8 +1317,8 @@ Thread an M{hand_metric_size} dome nut on top and use two spanners to lock this 
             if self.plates.needs_motion_works_holder():
                 extra_z += self.plates.get_plate_thick(back=False)
             show_object(self.plates.motion_works_screws.get_model(length=motion_works_rod)
-                        .translate(self.plates.hands_position)
-                        .translate(self.plates.motion_works_relative_pos)
+                        .translate(self.plates.hands_position.as_tuple())
+                        .translate(self.plates.motion_works_relative_pos.as_tuple())
                         .translate((0,0,self.front_of_clock_z + extra_z -self.plates.get_plate_thick(back=False))), options={"color": rod_colour}, name=f"Motion Works Minute Wheel Fixing Screw")
         # return
         if with_key:

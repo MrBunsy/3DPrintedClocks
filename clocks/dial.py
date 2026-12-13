@@ -526,8 +526,8 @@ class RomanNumerals:
         left_line = Line(bottom_left, another_point=top_left)
         right_line = Line(bottom_right, another_point=top_right)
 
-        top_left_extended = np_to_set(np.add(bottom_left, np.multiply(left_line.dir, self.height_extra)))
-        top_right_extended = np_to_set(np.add(bottom_right, np.multiply(right_line.dir, self.height_extra)))
+        top_left_extended = np_to_set(np.add(bottom_left, np.multiply(left_line.dir.as_tuple(), self.height_extra)))
+        top_right_extended = np_to_set(np.add(bottom_right, np.multiply(right_line.dir.as_tuple(), self.height_extra)))
 
         inclusion_triangle = (cq.Workplane("XY").moveTo(top_left_extended[0], top_left_extended[1]).lineTo(top_right_extended[0], top_right_extended[1])
                               .lineTo(bottom_right[0], bottom_right[1]))

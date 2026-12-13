@@ -1070,7 +1070,7 @@ class SimpleWallClockPlates(BasePlates):
             for pos_list in self.dial.get_fixing_positions():
                 for pos in pos_list:
                     # inverting x because dial is "backwards"
-                    self.dial_fixing_positions.append(np_to_set(np.add((-pos[0], pos[1]), self.hands_position)))
+                    self.dial_fixing_positions.append(np_to_set(np.add((-pos[0], pos[1]), self.hands_position.as_tuple())))
 
             if len(self.dial_fixing_positions) > 0:
                 self.top_dial_fixing_y = max([pos[1] for pos in self.dial_fixing_positions])
@@ -3249,7 +3249,7 @@ class SimpleWallClockPlates(BasePlates):
         return plate
 
     def get_moon_complication_fixings_absolute(self):
-        return [np_to_set(np.add(self.hands_position, relative_pos[:2])) for relative_pos in self.moon_complication.get_arbor_positions_relative_to_motion_works()]
+        return [np_to_set(np.add(self.hands_position.as_tuple(), relative_pos[:2])) for relative_pos in self.moon_complication.get_arbor_positions_relative_to_motion_works()]
 
 
 
@@ -3740,7 +3740,10 @@ class SimpleWallClockPlates(BasePlates):
             if "detail" in shapes and shapes["detail"] is not None:
                 whole= whole.union(shapes["detail"])
             if "standoffs" in shapes:
-                whole = whole.union(shapes["standoffs"])
+                try:
+                    whole = whole.union(shapes["standoffs"])
+                except:
+                    print("coudln't combine standoffs")
             return whole
         #maintain backwards compatibility for now
         return (shapes["plates"], shapes["pillars"], shapes["detail"], shapes["standoff_pillars"], shapes["standoffs"])
@@ -4024,7 +4027,7 @@ class MantelClockPlates(SimpleWallClockPlates):
             self.dial.subtract_from_supports = cq.Workplane("XY")
             #cut out bits from the pillars so they don't clash with any of the rods
             for arbor in self.arbors_for_plate:
-                bearing_relative_to_dial = np_to_set(np.subtract(arbor.bearing_position[:2], self.hands_position))
+                bearing_relative_to_dial = arbor.bearing_position.two_d().subtract(self.hands_position).as_tuple()
                 tall = 5
                 #mirror because the dial is printed upside down
                 bearing_relative_to_dial = (-bearing_relative_to_dial[0], bearing_relative_to_dial[1])
@@ -4055,7 +4058,7 @@ class MantelClockPlates(SimpleWallClockPlates):
                 dial_fixing_positions = []
 
                 for pos in self.dial_fixing_positions:
-                    pos_relative_to_hands = np_to_set(np.subtract(pos, self.hands_position))
+                    pos_relative_to_hands = np_to_set(np.subtract(pos, self.hands_position.as_tuple()))
                     # NOTE dial is "upside down" so invert x (not done consistently as most clocks are symmetric, so it goes unnoticed)
                     # single screw in each pillar ought to be enoguh, hence putting each element in its own list
                     dial_fixing_positions.append([(-pos_relative_to_hands[0], pos_relative_to_hands[1])])
@@ -4483,7 +4486,7 @@ class MantelClockPlates(SimpleWallClockPlates):
             long_space_length = np.linalg.norm(np.subtract(self.top_pillar_positions[side], self.bottom_pillar_positions[side]))
         long_line_length = long_space_length - self.top_pillar_r - self.bottom_pillar_r - 1
         text_height = self.plate_width * 0.9
-        long_centre = np_to_set(np.add(long_line.start, np.multiply(long_line.dir, long_space_length / 2)))
+        long_centre = long_line.start.add(long_line.dir.multiply(long_space_length / 2))
         long_angle = long_line.get_angle()
 
         self.plaque.set_dimensions(long_line_length, self.bottom_pillar_r*2*0.9)

@@ -1162,7 +1162,7 @@ class Hands:
                     show_object(hands[type][colour].translate(position), options={"color": show_colour}, name=description)
                 elif show_second_hand:
                     # second hand!! yay
-                    secondHand = hands[type][colour].translate(second_hand_pos)
+                    secondHand = hands[type][colour].translate(Vector.safe_as_tuple(second_hand_pos))
                     show_object(secondHand, options={"color": show_colour}, name=description)
 
 
