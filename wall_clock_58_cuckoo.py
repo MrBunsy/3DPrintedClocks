@@ -19,14 +19,14 @@ going_power = PocketChainWheel2(chain=REGULA_8_DAY_1_2MM_CHAIN, max_diameter=25,
 strike_power = PocketChainWheel2(ratchet_thick=6, chain=REGULA_8_DAY_1_2MM_CHAIN, max_diameter=25, power_clockwise=False, loose_on_rod=True)
 
 
-going_train = GoingTrain(pendulum_period=1.25, wheels=3, escapement=escapement, powered_wheels=1, runtime_hours=7.5 * 24, powered_wheel=going_power, max_weight_drop=1500)
+going_train = GoingTrain(pendulum_period=1.25, wheels=3, escapement=escapement, powered_wheels=1, runtime_hours=7.5 * 24, powered_wheel=going_power, max_weight_drop=1200, use_pulley=True)
 
 # going_train.calculate_ratios(module_reduction=1.0, max_wheel_teeth=130)
 going_train.set_ratios([[96, 10], [75, 10]])
 
-# going_train.calculate_powered_wheel_ratios()
+going_train.calculate_powered_wheel_ratios()
 
-going_train.set_powered_wheel_ratios([[93, 10]])
+# going_train.set_powered_wheel_ratios([[93, 10]])
 
 
 
@@ -37,7 +37,7 @@ going_train.generate_arbors_dicts([
         "style": gear_style,
         "pinion_at_front": True,
         "rod_diameter": 4,
-        "module": WheelPinionPair.module_size_for_lantern_pinion_trundle_diameter(1.2, leaves=going_train.chain_wheel_ratios[0][1]),
+        "module": WheelPinionPair.module_size_for_lantern_pinion_trundle_diameter(1.5, leaves=going_train.chain_wheel_ratios[0][1]),
     },
     {
         #centre wheel

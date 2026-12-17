@@ -187,7 +187,7 @@ class FrictionFitPendulumBits(PendulumHolder):
     '''
 
     def __init__(self, arbor_d=3):
-        self.pendulumTopThick = 15
+        self.pendulum_top_thick = 15
         self.arbor_d = arbor_d
 
     def get_pendulum_holder(self, holeD=3, for_printing=True):
@@ -213,37 +213,40 @@ class FrictionFitPendulumBits(PendulumHolder):
 
         wall_thick = (width - (nutD + 1)) / 2
 
-        pendulum = pendulum.moveTo(-width / 2, 0).radiusArc((width / 2, 0), width / 2).line(0, -height).radiusArc((-width / 2, -height), width / 2).close().extrude(self.pendulumTopThick)
+        pendulum = pendulum.moveTo(-width / 2, 0).radiusArc((width / 2, 0), width / 2).line(0, -height).radiusArc((-width / 2, -height), width / 2).close().extrude(self.pendulum_top_thick)
 
         pendulum = pendulum.faces(">Z").workplane().circle(holeD / 2).cutThruAll()
 
         # nut to hold to anchor rod
         nutThick = get_nut_height(holeD, nyloc=True)
-        nutSpace = cq.Workplane("XY").polygon(6, nutD).extrude(nutThick).translate((0, 0, self.pendulumTopThick - nutThick))
+        nutSpace = cq.Workplane("XY").polygon(6, nutD).extrude(nutThick).translate((0, 0, self.pendulum_top_thick - nutThick))
         pendulum = pendulum.cut(nutSpace)
 
         # pendulum = pendulum.faces(">Z").moveTo(0,-height*3/4).rect(width-wall_thick*2,height/2).cutThruAll()
-        space = cq.Workplane("XY").moveTo(0, holeStartY - holeHeight / 2).rect(width - wall_thick * 2, holeHeight).extrude(self.pendulumTopThick).translate((0, 0, LAYER_THICK * 3))
+        space = cq.Workplane("XY").moveTo(0, holeStartY - holeHeight / 2).rect(width - wall_thick * 2, holeHeight).extrude(self.pendulum_top_thick).translate((0, 0, LAYER_THICK * 3))
         pendulum = pendulum.cut(space)
 
         extraSpaceForRod = 0.1
         extraSpaceForNut = 0.2
         #
-        rod = cq.Workplane("XZ").tag("base").moveTo(0, self.pendulumTopThick / 2 - extraRodSpace).circle(self.arbor_d / 2 + extraSpaceForRod / 2).extrude(100)
+        rod = cq.Workplane("XZ").tag("base").moveTo(0, self.pendulum_top_thick / 2 - extraRodSpace).circle(self.arbor_d / 2 + extraSpaceForRod / 2).extrude(100)
         # add slot for rod to come in and out
-        rod = rod.workplaneFromTagged("base").moveTo(0, self.pendulumTopThick - extraRodSpace).rect(self.arbor_d + extraSpaceForRod, self.pendulumTopThick).extrude(100)
+        rod = rod.workplaneFromTagged("base").moveTo(0, self.pendulum_top_thick - extraRodSpace).rect(self.arbor_d + extraSpaceForRod, self.pendulum_top_thick).extrude(100)
 
         rod = rod.translate((0, holeStartY, 0))
 
         pendulum = pendulum.cut(rod)
 
-        nutSpace2 = cq.Workplane("XZ").moveTo(0, self.pendulumTopThick / 2).polygon(6, nutD + extraSpaceForNut).extrude(nutThick).translate((0, holeStartY - holeHeight, 0))
+        nutSpace2 = cq.Workplane("XZ").moveTo(0, self.pendulum_top_thick / 2).polygon(6, nutD + extraSpaceForNut).extrude(nutThick).translate((0, holeStartY - holeHeight, 0))
         pendulum = pendulum.cut(nutSpace2)
 
         if not for_printing:
-            pendulum = pendulum.mirror().translate((0, 0, self.pendulumTopThick))
+            pendulum = pendulum.mirror().translate((0, 0, self.pendulum_top_thick))
 
         return pendulum
+
+    def get_pendulum_holder_thick(self):
+        return self.pendulum_top_thick
 
     def get_assembled(self):
         '''

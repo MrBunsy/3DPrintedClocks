@@ -988,11 +988,9 @@ Thread an M{hand_metric_size} dome nut on top and use two spanners to lock this 
                     #centre between the hands and the winding key
                     ringY = (self.plates.bearing_positions[self.going_train.powered_wheels][1] + self.plates.bearing_positions[0][1]) / 2
 
-                #if self.plates.pendulum_fixing.
-                #note, assumes pendulum_fixing is FrictionFitPendulumBits
-                handAvoiderExtraZ = (self.plates.pendulum_fixing.pendulumTopThick - self.pendulum.hand_avoider_thick) / 2
+                hand_avoider_extra_z = (self.plates.pendulum_fixing.get_pendulum_holder_thick() - self.pendulum.hand_avoider_thick) / 2
                 #ring is over the minute wheel/hands
-                clock = clock.add(ring.translate((self.plates.bearing_positions[self.going_train.powered_wheels][0], ringY, self.plates.get_plate_thick(back=True) + self.plates.get_plate_thick(back=False) + self.plates.plate_distance + self.plates.pendulum_sticks_out + handAvoiderExtraZ)))
+                clock = clock.add(ring.translate((self.plates.bearing_positions[self.going_train.powered_wheels][0], ringY, self.plates.get_plate_thick(back=True) + self.plates.get_plate_thick(back=False) + self.plates.plate_distance + self.plates.pendulum_sticks_out + hand_avoider_extra_z)))
             else:
                 #pendulum is at the back, hand avoider is around the bottom pillar (unless this proves too unstable)
                 if len(self.plates.bottom_pillar_positions) == 1:
